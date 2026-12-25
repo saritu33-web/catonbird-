@@ -68,18 +68,18 @@ def translate_to_es(text: str, source_lang: str) -> str:
         return text
     try:
         q = urllib.parse.quote(text[:450])
-        url = (
-            "https://translate.googleapis.com/translate_a/single"
-            f"?client=gtx&sl={source_lang}&tl=es&dt=t&q={q}"
-        )
+        url = f"https://api.mymemory.translated.net/get?q={q}&langpair={source_lang}|es"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=12) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        translated = "".join(part[0] for part in data[0] if part and part[0]).strip()
-        return translated or text
+        translated = (data.get("responseData") or {}).get("translatedText", "").strip()
+        if not translated or "MYMEMORY WARNING" in translated.upper():
+            return text
+        return html.unescape(translated)
     except Exception as e:
         print(f"Aviso traducción ({source_lang}->es): {e}")
         return text
+
 
 
 def detect_category(title_es: str, default_cat: str) -> str:
