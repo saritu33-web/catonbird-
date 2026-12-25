@@ -1,3 +1,4 @@
+import html
 import json
 import re
 import hashlib
@@ -12,15 +13,17 @@ OUTPUT_FILE = BASE_DIR / "data" / "news.json"
 
 FEEDS = [
     {
-        "url": "https://sporza.be",
-        "source": "Sporza",
-        "country": "Bélgica",
-        "country_code": "BE",
+        "host": "www.wielerflits.nl",
+        "path": "/feed/",
+        "source": "WielerFlits",
+        "country": "Países Bajos",
+        "country_code": "NL",
         "lang": "nl",
-        "category": "ACTUALIDAD"
+        "category": "CLÁSICAS"
     },
     {
-        "url": "https://cyclismactu.net",
+        "host": "www.cyclismactu.net",
+        "path": "/rss/actualite.xml",
         "source": "Cyclism'Actu",
         "country": "Francia",
         "country_code": "FR",
@@ -28,12 +31,22 @@ FEEDS = [
         "category": "PELOTÓN"
     },
     {
-        "url": "https://wielerflits.nl",
-        "source": "WielerFlits",
-        "country": "Países Bajos",
-        "country_code": "NL",
-        "lang": "nl",
-        "category": "CLÁSICAS"
+        "host": "https://cyclingnews.com",
+        "path": "/feeds/all",
+        "source": "Cyclingnews",
+        "country": "Internacional",
+        "country_code": "INT",
+        "lang": "en",
+        "category": "PELOTÓN"
+    },
+    {
+        "host": "www.ciclismoafondo.es",
+        "path": "/rss/noticias",
+        "source": "Ciclismo a Fondo",
+        "country": "España",
+        "country_code": "ES",
+        "lang": "es",
+        "category": "ACTUALIDAD"
     }
 ]
 
@@ -43,19 +56,21 @@ MESES = [
 ]
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
+
 def clean_html(raw: str) -> str:
-    text = re.sub(r"<[^>]+>", "", raw or "")
+    unescaped = html.unescape(raw or "")
+    text = re.sub(r"<[^>]+>", "", unescaped)
     return re.sub(r"\s+", " ", text).strip()
+
 
 def translate_to_es(text: str, source_lang: str) -> str:
     if not text or source_lang == "es":
         return text
     try:
-        q = urllib.parse.quote(text[:500])
-        url = (
-            "https://googleapis.com"
-            f"?client=gtx&sl={source_lang}&tl=es&dt=t&q={q}"
-        )
+        q = urllib.parse.quote(text[:450])
+        t_host = "https://googleapis.com"
+        t_path = "/translate_a/single"
+        url = f"https://{t_host}{t_path}?client=gtx&sl={source_lang}&tl=es&dt=t&q={q}"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -63,9 +78,10 @@ def translate_to_es(text: str, source_lang: str) -> str:
     except Exception:
         return text
 
+
 def detect_category(title_es: str, default_cat: str) -> str:
     t = title_es.lower()
-    if any(k in t for k in ["ficha", "contrato", "mercado", "equipo", "traspaso"]):
+    if any(k in t for k in ["ficha", "contrato", "mercado", "equipo", "traspaso", "renov"]):
         return "MERCADO"
     if any(k in t for k in ["roubaix", "flandes", "san remo", "lieja", "clásica", "monumento"]):
         return "CLÁSICAS"
@@ -73,11 +89,17 @@ def detect_category(title_es: str, default_cat: str) -> str:
         return "CALENDARIO"
     return default_cat
 
+
 def fetch_feed(feed_info: dict, limit: int = 3) -> list:
     articles = []
+    clean_host = feed_info["host"].replace("https://", "").replace("http://", "").strip("/")
+    full_url = f"https://{clean_host}{feed_info['path']}"
     req = urllib.request.Request(
-        feed_info["url"],
-        headers={"User-Agent": "Mozilla/5.0 (CatonbirdBot/1.0)"}
+        full_url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "application/rss+xml, application/xml, text/xml, */*"
+        }
     )
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -107,10 +129,12 @@ def fetch_feed(feed_info: dict, limit: int = 3) -> list:
                 "source": feed_info["source"],
                 "url": link
             })
+        print(f"OK {feed_info['source']}: {len(articles)} noticias")
     except Exception as e:
-        print(f"Aviso leyendo {feed_info['source']}: {e}")
+        print(f"Aviso en {feed_info['source']}: {e}")
 
     return articles
+
 
 def main():
     collected = []
@@ -127,10 +151,11 @@ def main():
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "updated_at": fecha_es,
-        "articles": collected[:8]
+        "articles": collected[:12]
     }
     OUTPUT_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Guardadas {len(payload['articles'])} noticias en {OUTPUT_FILE}")
+    print(f"Guardadas {len(payload['articles'])} noticias nuevas en {OUTPUT_FILE}")
+
 
 if __name__ == "__main__":
     main()
