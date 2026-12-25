@@ -10,6 +10,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = BASE_DIR / "data" / "news.json"
+SEEN_FILE = BASE_DIR / "data" / "seen_ids.json"
 
 FEEDS = [
     {
@@ -21,15 +22,7 @@ FEEDS = [
         "lang": "nl",
         "category": "CLÁSICAS"
     },
-    {
-        "host": "www.cyclismactu.net",
-        "path": "/rss/actualite.xml",
-        "source": "Cyclism'Actu",
-        "country": "Francia",
-        "country_code": "FR",
-        "lang": "fr",
-        "category": "PELOTÓN"
-    },
+    # Cyclism'Actu devuelve 404; reactívalo cuando cambie su ruta RSS
     {
         "host": "cyclingnews.com",
         "path": "/feeds/all",
@@ -63,24 +56,68 @@ def clean_html(raw: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def parse_xml_safe(xml_bytes: bytes) -> ET.Element:
+def sanitize_xml_text(raw_bytes: bytes) -> str:
+    text = raw_bytes.decode("utf-8", errors="replace")
+    text = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", text)
+    return re.sub(r"&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", text)
+
+
+def extract_items_fallback(xml_text: str) -> list:
+    items = []
+    for block in re.findall(r"<item\b[^>]*>(.*?)</item>", xml_text, flags=re.S | re.I):
+        title_m = re.search(r"<title\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", block, flags=re.S | re.I)
+        desc_m = re.search(r"<description\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</description>", block, flags=re.S | re.I)
+        link_m = re.search(r"<link\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</link>", block, flags=re.S | re.I)
+        items.append((
+            clean_html(title_m.group(1) if title_m else ""),
+            clean_html(desc_m.group(1) if desc_m else ""),
+            (link_m.group(1) if link_m else "").strip()
+        ))
+    return items
+
+
+def parse_feed_items(xml_bytes: bytes) -> list:
+    cleaned = sanitize_xml_text(xml_bytes)
     try:
-        return ET.fromstring(xml_bytes)
+        root = ET.fromstring(cleaned.encode("utf-8"))
+        parsed = []
+        for item in root.findall(".//item"):
+            parsed.append((
+                clean_html(item.findtext("title", "")),
+                clean_html(item.findtext("description", "")),
+                (item.findtext("link") or "").strip()
+            ))
+        if parsed:
+            return parsed
     except ET.ParseError:
-        text = xml_bytes.decode("utf-8", errors="replace")
-        # Elimina caracteres de control XML inválidos (excepto \t, \n, \r)
-        sanitized = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", text)
-        return ET.fromstring(sanitized.encode("utf-8"))
+        pass
+    return extract_items_fallback(cleaned)
 
 
-def load_seen_ids() -> set:
-    if not OUTPUT_FILE.exists():
-        return set()
-    try:
-        data = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
-        return {item.get("id") for item in data.get("articles", []) if item.get("id")}
-    except Exception:
-        return set()
+def load_seen_ids() -> list:
+    ids = []
+    if SEEN_FILE.exists():
+        try:
+            data = json.loads(SEEN_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                ids.extend([x for x in data if isinstance(x, str)])
+        except Exception:
+            pass
+    if OUTPUT_FILE.exists():
+        try:
+            data = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
+            for item in data.get("articles", []):
+                uid = item.get("id")
+                if uid and uid not in ids:
+                    ids.append(uid)
+        except Exception:
+            pass
+    return ids
+
+
+def save_seen_ids(ids: list) -> None:
+    SEEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SEEN_FILE.write_text(json.dumps(ids[-200:], ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def translate_to_es(text: str, source_lang: str) -> str:
@@ -128,7 +165,7 @@ def build_article(raw_title: str, raw_desc: str, link: str, uid: str, feed_info:
     }
 
 
-def fetch_feed(feed_info: dict, seen_ids: set, limit: int = 3) -> list:
+def fetch_feed(feed_info: dict, seen_set: set, limit: int = 3) -> list:
     articles = []
     fallback_items = []
     clean_host = feed_info["host"].replace("https://", "").replace("http://", "").strip("/")
@@ -143,20 +180,15 @@ def fetch_feed(feed_info: dict, seen_ids: set, limit: int = 3) -> list:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             xml_data = resp.read()
-        root = parse_xml_safe(xml_data)
-        items = root.findall(".//item")
+        raw_items = parse_feed_items(xml_data)
 
-        for item in items:
-            raw_title = clean_html(item.findtext("title", ""))
-            raw_desc = clean_html(item.findtext("description", ""))
-            link = (item.findtext("link") or "").strip()
+        for raw_title, raw_desc, link in raw_items:
             if not raw_title:
                 continue
-
             uid = hashlib.md5(raw_title.encode("utf-8")).hexdigest()[:10]
             fallback_items.append((uid, raw_title, raw_desc, link))
 
-            if uid in seen_ids:
+            if uid in seen_set:
                 continue
 
             articles.append(build_article(raw_title, raw_desc, link, uid, feed_info))
@@ -175,10 +207,11 @@ def fetch_feed(feed_info: dict, seen_ids: set, limit: int = 3) -> list:
 
 
 def main():
-    seen_ids = load_seen_ids()
+    seen_list = load_seen_ids()
+    seen_set = set(seen_list)
     collected = []
     for feed in FEEDS:
-        collected.extend(fetch_feed(feed, seen_ids=seen_ids, limit=3))
+        collected.extend(fetch_feed(feed, seen_set=seen_set, limit=3))
 
     if not collected:
         print("No se obtuvieron noticias nuevas; se conserva el archivo anterior.")
@@ -193,6 +226,13 @@ def main():
         "articles": collected[:12]
     }
     OUTPUT_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    for art in payload["articles"]:
+        if art["id"] not in seen_set:
+            seen_list.append(art["id"])
+            seen_set.add(art["id"])
+    save_seen_ids(seen_list)
+
     print(f"Guardadas {len(payload['articles'])} noticias nuevas en {OUTPUT_FILE}")
 
 
