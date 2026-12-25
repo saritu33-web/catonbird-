@@ -1,161 +1,32 @@
-import html
-import json
-import re
-import hashlib
-import urllib.request
-import urllib.parse
-import xml.etree.ElementTree as ET
-from datetime import datetime
-from pathlib import Path
+name: Actualizar noticias Catonbird
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-OUTPUT_FILE = BASE_DIR / "data" / "news.json"
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
 
-FEEDS = [
-    {
-        "host": "www.wielerflits.nl",
-        "path": "/feed/",
-        "source": "WielerFlits",
-        "country": "Países Bajos",
-        "country_code": "NL",
-        "lang": "nl",
-        "category": "CLÁSICAS"
-    },
-    {
-        "host": "www.cyclismactu.net",
-        "path": "/rss/actualite.xml",
-        "source": "Cyclism'Actu",
-        "country": "Francia",
-        "country_code": "FR",
-        "lang": "fr",
-        "category": "PELOTÓN"
-    },
-    {
-        "host": "https://cyclingnews.com",
-        "path": "/feeds/all",
-        "source": "Cyclingnews",
-        "country": "Internacional",
-        "country_code": "INT",
-        "lang": "en",
-        "category": "PELOTÓN"
-    },
-    {
-        "host": "www.ciclismoafondo.es",
-        "path": "/rss/noticias",
-        "source": "Ciclismo a Fondo",
-        "country": "España",
-        "country_code": "ES",
-        "lang": "es",
-        "category": "ACTUALIDAD"
-    }
-]
+permissions:
+  contents: write
 
-MESES = [
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
-]
-DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
 
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-def clean_html(raw: str) -> str:
-    unescaped = html.unescape(raw or "")
-    text = re.sub(r"<[^>]+>", "", unescaped)
-    return re.sub(r"\s+", " ", text).strip()
+      - name: Ejecutar script de noticias
+        run: python scripts/update_news.py
 
-
-def translate_to_es(text: str, source_lang: str) -> str:
-    if not text or source_lang == "es":
-        return text
-    try:
-        q = urllib.parse.quote(text[:450])
-        t_host = "https://googleapis.com"
-        t_path = "/translate_a/single"
-        url = f"https://{t_host}{t_path}?client=gtx&sl={source_lang}&tl=es&dt=t&q={q}"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        return "".join(part[0] for part in data[0] if part[0])
-    except Exception:
-        return text
-
-
-def detect_category(title_es: str, default_cat: str) -> str:
-    t = title_es.lower()
-    if any(k in t for k in ["ficha", "contrato", "mercado", "equipo", "traspaso", "renov"]):
-        return "MERCADO"
-    if any(k in t for k in ["roubaix", "flandes", "san remo", "lieja", "clásica", "monumento"]):
-        return "CLÁSICAS"
-    if any(k in t for k in ["calendario", "tour", "giro", "vuelta", "parís-niza", "etapa"]):
-        return "CALENDARIO"
-    return default_cat
-
-
-def fetch_feed(feed_info: dict, limit: int = 3) -> list:
-    articles = []
-    clean_host = feed_info["host"].replace("https://", "").replace("http://", "").strip("/")
-    full_url = f"https://{clean_host}{feed_info['path']}"
-    req = urllib.request.Request(
-        full_url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            "Accept": "application/rss+xml, application/xml, text/xml, */*"
-        }
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            xml_data = resp.read()
-        root = ET.fromstring(xml_data)
-        items = root.findall(".//item")[:limit]
-
-        for item in items:
-            raw_title = clean_html(item.findtext("title", ""))
-            raw_desc = clean_html(item.findtext("description", ""))
-            link = (item.findtext("link") or "").strip()
-            if not raw_title:
-                continue
-
-            title_es = translate_to_es(raw_title, feed_info["lang"])
-            desc_es = translate_to_es(raw_desc[:320], feed_info["lang"]) if raw_desc else title_es
-            uid = hashlib.md5(raw_title.encode("utf-8")).hexdigest()[:10]
-
-            articles.append({
-                "id": uid,
-                "country_code": feed_info["country_code"],
-                "country": feed_info["country"],
-                "category": detect_category(title_es, feed_info["category"]),
-                "title": title_es,
-                "summary": desc_es[:165] + ("..." if len(desc_es) > 165 else ""),
-                "full_text": desc_es,
-                "source": feed_info["source"],
-                "url": link
-            })
-        print(f"OK {feed_info['source']}: {len(articles)} noticias")
-    except Exception as e:
-        print(f"Aviso en {feed_info['source']}: {e}")
-
-    return articles
-
-
-def main():
-    collected = []
-    for feed in FEEDS:
-        collected.extend(fetch_feed(feed, limit=3))
-
-    if not collected:
-        print("No se obtuvieron noticias nuevas; se conserva el archivo anterior.")
-        return
-
-    now = datetime.now()
-    fecha_es = f"{DIAS[now.weekday()]}, {now.day} de {MESES[now.month - 1]} de {now.year}"
-
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "updated_at": fecha_es,
-        "articles": collected[:12]
-    }
-    OUTPUT_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Guardadas {len(payload['articles'])} noticias nuevas en {OUTPUT_FILE}")
-
-
-if __name__ == "__main__":
-    main()
+      - name: Guardar cambios en GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add data/news.json
+          git diff --staged --quiet || git commit -m "Actualización automática de noticias"
+          git push
