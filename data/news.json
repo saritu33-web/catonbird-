@@ -2,48 +2,70 @@
   "updated_at": "viernes, 25 de diciembre de 2026",
   "articles": [
     {
-      "id": "news-1",
-      "country_code": "FR",
-      "country": "Francia",
-      "category": "MERCADO",
-      "title": "¿Qué futuro le espera a Isaac Del Toro si Paul Seixas ficha por UAE?",
-      "summary": "El posible salto de la joven promesa francesa Paul Seixas al equipo UAE Team Emirates XRG podría reorganizar el calendario de vueltas de una semana.",
-      "full_text": "El posible salto de la joven promesa francesa Paul Seixas al equipo UAE Team Emirates XRG podría reorganizar el calendario de vueltas de una semana y grandes vueltas para los jóvenes talentos de la escuadra emiratí.",
-      "source": "Cyclism'Actu",
-      "url": "https://cyclismactu.net"
-    },
-    {
-      "id": "news-2",
-      "country_code": "BE",
-      "country": "Bélgica",
-      "category": "CALENDARIO",
-      "title": "Remco Evenepoel apunta a su regreso a la París-Niza en 2027",
-      "summary": "Según informa el diario belga Het Laatste Nieuws, Remco Evenepoel (Red Bull-BORA-hansgrohe) habría diseñado su bloque primaveral con París-Niza como eje.",
-      "full_text": "Según informa el diario belga Het Laatste Nieuws, Remco Evenepoel (Red Bull-BORA-hansgrohe) habría diseñado su bloque primaveral con la París-Niza como primera gran prueba por etapas antes de las Ardenas.",
-      "source": "Het Laatste Nieuws",
-      "url": "https://hln.be"
-    },
-    {
-      "id": "news-3",
+      "id": "3346c66b7d",
       "country_code": "NL",
       "country": "Países Bajos",
       "category": "CLÁSICAS",
-      "title": "Tom Dumoulin rechaza cambiar las fechas de París-Roubaix",
-      "summary": "El exganador del Giro de Italia defiende mantener el calendario tradicional de los monumentos adoquinados frente a las propuestas de reforma.",
-      "full_text": "El exganador del Giro de Italia Tom Dumoulin defiende mantener el calendario tradicional de los monumentos adoquinados frente a las propuestas de reorganización del WorldTour.",
+      "title": "Wereldbeker Gavere 2026: Programma, deelnemers, tv-gids en uitslagen",
+      "summary": "De Wereldbeker Gavere 2026 staat dit jaar op het programma voor 26 december 2026 in Gavere. Wie gaan met de zeges aan de haal? Wielerflits zet het programma, de deel...",
+      "full_text": "De Wereldbeker Gavere 2026 staat dit jaar op het programma voor 26 december 2026 in Gavere. Wie gaan met de zeges aan de haal? Wielerflits zet het programma, de deelnemers, de tv-tijden en de uitslagen van de Cyclo-cross Asper-Gavere 2026 op een rij.VrouwenMannen Meer lezen? Lees het volledige artikel op Wielerflits.",
       "source": "WielerFlits",
-      "url": "https://wielerflits.nl"
+      "url": "https://www.wielerflits.nl/nieuws/wereldbeker-gavere-2026-programma-deelnemers-tv-gids-en-uitslagen/"
     },
     {
-      "id": "news-4",
-      "country_code": "BE",
-      "country": "Bélgica",
-      "category": "MONUMENTOS",
-      "title": "Wout van Aert prepara su bloque de clásicas adoquinadas para 2027",
-      "summary": "El corredor belga del Team Visma-Lease a Bike centrará su primavera en el Tour de Flandes y la París-Roubaix tras ajustar su calendario invernal.",
-      "full_text": "El corredor belga del Team Visma-Lease a Bike centrará su primavera en el Tour de Flandes y la París-Roubaix tras ajustar su calendario invernal de ciclocrós y concentraciones en altura.",
-      "source": "Sporza",
-      "url": "https://sporza.be"
+      "id": "3f28a2f7d6",
+      "country_code": "NL",
+      "country": "Países Bajos",
+      "category": "CLÁSICAS",
+      "title": "Van San Remo tot Lombardije: wat weet jij nog van de monumenten uit 2026?",
+      "summary": "Het wielerjaar 2026 werd gekleurd door de mooiste monumenten. Milaan-San Remo, de Ronde van Vlaanderen, Parijs-Roubaix en Luik-Bastenaken-Luik zorgden voor spektakel...",
+      "full_text": "Het wielerjaar 2026 werd gekleurd door de mooiste monumenten. Milaan-San Remo, de Ronde van Vlaanderen, Parijs-Roubaix en Luik-Bastenaken-Luik zorgden voor spektakel bij de mannen en de vrouwen. In het najaar werd ook nog de Ronde van Lombardije verreden. Wat weet jij nog van deze klassiekers? Speel nu de Wielerflits M",
+      "source": "WielerFlits",
+      "url": "https://www.wielerflits.nl/nieuws/van-san-remo-tot-lombardije-wat-weet-jij-nog-van-de-monumenten-uit-2026/"
+    },
+    {
+      "id": "63848f4548",
+      "country_code": "NL",
+      "country": "Países Bajos",
+      "category": "CLÁSICAS",
+      "title": "Het nieuwe leven van Robert Gesink op en naast de fiets: “Er komt vast iets waar ik aan vast blijf plakken”",
+      "summary": "Robert Gesink is nog altijd zoekende in zijn leven als gepensioneerd profwielrenner. De Varssevelder, die zijn hele carrière voor de ploeg van Rabobank en Visma | Le...",
+      "full_text": "Robert Gesink is nog altijd zoekende in zijn leven als gepensioneerd profwielrenner. De Varssevelder, die zijn hele carrière voor de ploeg van Rabobank en Visma | Lease a Bike reed, heeft verschillende projecten lopen die vooral nog met fietsen te maken hebben. Wielerflits sprak Gesink dit najaar uitgebreid over zijn n",
+      "source": "WielerFlits",
+      "url": "https://www.wielerflits.nl/nieuws/het-nieuwe-leven-van-robert-gesink-op-en-naast-de-fiets-er-komt-vast-iets-waar-ik-aan-vast-blijf-plakken/"
+    },
+    {
+      "id": "6f53bbdb4b",
+      "country_code": "INT",
+      "country": "Internacional",
+      "category": "PELOTÓN",
+      "title": "Superprestige Heusden-Zolder: Joran Wyseure extends overall series lead with Christmas Day victory in elite men's race",
+      "summary": "Yordi Corus takes second, Filipe Orts third",
+      "full_text": "Yordi Corus takes second, Filipe Orts third",
+      "source": "Cyclingnews",
+      "url": "https://www.cyclingnews.com/races/superprestige-heuseden-zolder-2026/elite-men/results/"
+    },
+    {
+      "id": "da6876b694",
+      "country_code": "INT",
+      "country": "Internacional",
+      "category": "PELOTÓN",
+      "title": "Superprestige Heusden-Zolder: Aniek van Alphen secures solo victory and overall series lead as Puck Pieterse navigates unlucky flat tire on return to cyclo-cross on Christmas Day",
+      "summary": "Pieterse fights back for second place, Blanka Vas takes third",
+      "full_text": "Pieterse fights back for second place, Blanka Vas takes third",
+      "source": "Cyclingnews",
+      "url": "https://www.cyclingnews.com/races/superprestige-heuseden-zolder-2026/elite-women/results/"
+    },
+    {
+      "id": "263cd639b5",
+      "country_code": "INT",
+      "country": "Internacional",
+      "category": "PELOTÓN",
+      "title": "The best photos of 2026 – The Cyclingnews team select the images that defined this season",
+      "summary": "From the emotions of Paris-Roubaix to the barren moonscape of Mont Ventoux, here are some of our favourite photos of 2026",
+      "full_text": "From the emotions of Paris-Roubaix to the barren moonscape of Mont Ventoux, here are some of our favourite photos of 2026",
+      "source": "Cyclingnews",
+      "url": "https://www.cyclingnews.com/pro-cycling/the-best-photos-of-2026-the-cyclingnews-team-select-the-images-that-defined-this-season/"
     }
   ]
 }
