@@ -20,9 +20,9 @@ FEEDS = [
         "country": "Países Bajos",
         "country_code": "NL",
         "lang": "nl",
-        "category": "CLÁSICAS"
+        "category": "CLÁSICAS",
+        "limit": 3
     },
-    # Cyclism'Actu devuelve 404; reactívalo cuando cambie su ruta RSS
     {
         "host": "cyclingnews.com",
         "path": "/feeds/all",
@@ -30,16 +30,18 @@ FEEDS = [
         "country": "Internacional",
         "country_code": "INT",
         "lang": "en",
-        "category": "PELOTÓN"
+        "category": "PELOTÓN",
+        "limit": 3
     },
     {
-        "host": "www.ciclismoafondo.es",
-        "path": "/rss/noticias",
-        "source": "Ciclismo a Fondo",
+        "host": "https://ciclo21.com",
+        "path": "/feed/",
+        "source": "Ciclo21",
         "country": "España",
         "country_code": "ES",
         "lang": "es",
-        "category": "ACTUALIDAD"
+        "category": "ACTUALIDAD",
+        "limit": 2
     }
 ]
 
@@ -64,10 +66,13 @@ def sanitize_xml_text(raw_bytes: bytes) -> str:
 
 def extract_items_fallback(xml_text: str) -> list:
     items = []
-    for block in re.findall(r"<item\b[^>]*>(.*?)</item>", xml_text, flags=re.S | re.I):
+    blocks = re.findall(r"<(?:item|entry)\b[^>]*>(.*?)</(?:item|entry)>", xml_text, flags=re.S | re.I)
+    for block in blocks:
         title_m = re.search(r"<title\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", block, flags=re.S | re.I)
-        desc_m = re.search(r"<description\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</description>", block, flags=re.S | re.I)
-        link_m = re.search(r"<link\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</link>", block, flags=re.S | re.I)
+        desc_m = re.search(r"<(?:description|summary|content)\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</(?:description|summary|content)>", block, flags=re.S | re.I)
+        link_m = re.search(r"<link\b[^>]*href=[\"']([^\"']+)[\"']", block, flags=re.I)
+        if not link_m:
+            link_m = re.search(r"<link\b[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</link>", block, flags=re.S | re.I)
         items.append((
             clean_html(title_m.group(1) if title_m else ""),
             clean_html(desc_m.group(1) if desc_m else ""),
@@ -87,6 +92,13 @@ def parse_feed_items(xml_bytes: bytes) -> list:
                 clean_html(item.findtext("description", "")),
                 (item.findtext("link") or "").strip()
             ))
+        if not parsed:
+            for entry in root.findall(".//{http://w3.org}entry"):
+                title = entry.findtext("{http://w3.org}title", "")
+                desc = entry.findtext("{http://w3.org}summary", "") or entry.findtext("{http://w3.org}content", "")
+                link_el = entry.find("{http://w3.org}link")
+                link = link_el.attrib.get("href", "") if link_el is not None else ""
+                parsed.append((clean_html(title), clean_html(desc), link.strip()))
         if parsed:
             return parsed
     except ET.ParseError:
@@ -125,7 +137,7 @@ def translate_to_es(text: str, source_lang: str) -> str:
         return text
     try:
         q = urllib.parse.quote(text[:450])
-        url = f"https://api.mymemory.translated.net/get?q={q}&langpair={source_lang}|es"
+        url = f"https://api.mymemory.translated.net/get?q={q}&langpair={source_lang}|es&de=catonbird@gmail.com"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=12) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -174,7 +186,7 @@ def fetch_feed(feed_info: dict, seen_set: set, limit: int = 3) -> list:
         full_url,
         headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            "Accept": "application/rss+xml, application/xml, text/xml, */*"
+            "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"
         }
     )
     try:
@@ -211,7 +223,7 @@ def main():
     seen_set = set(seen_list)
     collected = []
     for feed in FEEDS:
-        collected.extend(fetch_feed(feed, seen_set=seen_set, limit=3))
+        collected.extend(fetch_feed(feed, seen_set=seen_set, limit=feed.get("limit", 3)))
 
     if not collected:
         print("No se obtuvieron noticias nuevas; se conserva el archivo anterior.")
