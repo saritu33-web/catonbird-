@@ -31,7 +31,7 @@ FEEDS = [
         "category": "PELOTÓN"
     },
     {
-        "host": "https://cyclingnews.com",
+        "host": "cyclingnews.com",
         "path": "/feeds/all",
         "source": "Cyclingnews",
         "country": "Internacional",
@@ -63,6 +63,26 @@ def clean_html(raw: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def parse_xml_safe(xml_bytes: bytes) -> ET.Element:
+    try:
+        return ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        text = xml_bytes.decode("utf-8", errors="replace")
+        # Elimina caracteres de control XML inválidos (excepto \t, \n, \r)
+        sanitized = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", text)
+        return ET.fromstring(sanitized.encode("utf-8"))
+
+
+def load_seen_ids() -> set:
+    if not OUTPUT_FILE.exists():
+        return set()
+    try:
+        data = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
+        return {item.get("id") for item in data.get("articles", []) if item.get("id")}
+    except Exception:
+        return set()
+
+
 def translate_to_es(text: str, source_lang: str) -> str:
     if not text or source_lang == "es":
         return text
@@ -81,7 +101,6 @@ def translate_to_es(text: str, source_lang: str) -> str:
         return text
 
 
-
 def detect_category(title_es: str, default_cat: str) -> str:
     t = title_es.lower()
     if any(k in t for k in ["ficha", "contrato", "mercado", "equipo", "traspaso", "renov"]):
@@ -93,8 +112,25 @@ def detect_category(title_es: str, default_cat: str) -> str:
     return default_cat
 
 
-def fetch_feed(feed_info: dict, limit: int = 3) -> list:
+def build_article(raw_title: str, raw_desc: str, link: str, uid: str, feed_info: dict) -> dict:
+    title_es = translate_to_es(raw_title, feed_info["lang"])
+    desc_es = translate_to_es(raw_desc[:320], feed_info["lang"]) if raw_desc else title_es
+    return {
+        "id": uid,
+        "country_code": feed_info["country_code"],
+        "country": feed_info["country"],
+        "category": detect_category(title_es, feed_info["category"]),
+        "title": title_es,
+        "summary": desc_es[:165] + ("..." if len(desc_es) > 165 else ""),
+        "full_text": desc_es,
+        "source": feed_info["source"],
+        "url": link
+    }
+
+
+def fetch_feed(feed_info: dict, seen_ids: set, limit: int = 3) -> list:
     articles = []
+    fallback_items = []
     clean_host = feed_info["host"].replace("https://", "").replace("http://", "").strip("/")
     full_url = f"https://{clean_host}{feed_info['path']}"
     req = urllib.request.Request(
@@ -107,8 +143,8 @@ def fetch_feed(feed_info: dict, limit: int = 3) -> list:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             xml_data = resp.read()
-        root = ET.fromstring(xml_data)
-        items = root.findall(".//item")[:limit]
+        root = parse_xml_safe(xml_data)
+        items = root.findall(".//item")
 
         for item in items:
             raw_title = clean_html(item.findtext("title", ""))
@@ -117,21 +153,20 @@ def fetch_feed(feed_info: dict, limit: int = 3) -> list:
             if not raw_title:
                 continue
 
-            title_es = translate_to_es(raw_title, feed_info["lang"])
-            desc_es = translate_to_es(raw_desc[:320], feed_info["lang"]) if raw_desc else title_es
             uid = hashlib.md5(raw_title.encode("utf-8")).hexdigest()[:10]
+            fallback_items.append((uid, raw_title, raw_desc, link))
 
-            articles.append({
-                "id": uid,
-                "country_code": feed_info["country_code"],
-                "country": feed_info["country"],
-                "category": detect_category(title_es, feed_info["category"]),
-                "title": title_es,
-                "summary": desc_es[:165] + ("..." if len(desc_es) > 165 else ""),
-                "full_text": desc_es,
-                "source": feed_info["source"],
-                "url": link
-            })
+            if uid in seen_ids:
+                continue
+
+            articles.append(build_article(raw_title, raw_desc, link, uid, feed_info))
+            if len(articles) >= limit:
+                break
+
+        if not articles and fallback_items:
+            for uid, raw_title, raw_desc, link in fallback_items[:limit]:
+                articles.append(build_article(raw_title, raw_desc, link, uid, feed_info))
+
         print(f"OK {feed_info['source']}: {len(articles)} noticias")
     except Exception as e:
         print(f"Aviso en {feed_info['source']}: {e}")
@@ -140,9 +175,10 @@ def fetch_feed(feed_info: dict, limit: int = 3) -> list:
 
 
 def main():
+    seen_ids = load_seen_ids()
     collected = []
     for feed in FEEDS:
-        collected.extend(fetch_feed(feed, limit=3))
+        collected.extend(fetch_feed(feed, seen_ids=seen_ids, limit=3))
 
     if not collected:
         print("No se obtuvieron noticias nuevas; se conserva el archivo anterior.")
