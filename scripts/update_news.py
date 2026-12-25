@@ -68,14 +68,17 @@ def translate_to_es(text: str, source_lang: str) -> str:
         return text
     try:
         q = urllib.parse.quote(text[:450])
-        t_host = "https://googleapis.com"
-        t_path = "/translate_a/single"
-        url = f"https://{t_host}{t_path}?client=gtx&sl={source_lang}&tl=es&dt=t&q={q}"
+        url = (
+            "https://translate.googleapis.com/translate_a/single"
+            f"?client=gtx&sl={source_lang}&tl=es&dt=t&q={q}"
+        )
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        return "".join(part[0] for part in data[0] if part[0])
-    except Exception:
+        translated = "".join(part[0] for part in data[0] if part and part[0]).strip()
+        return translated or text
+    except Exception as e:
+        print(f"Aviso traducción ({source_lang}->es): {e}")
         return text
 
 
