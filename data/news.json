@@ -1,0 +1,49 @@
+{
+  "updated_at": "viernes, 25 de diciembre de 2026",
+  "articles": [
+    {
+      "id": "news-1",
+      "country_code": "FR",
+      "country": "Francia",
+      "category": "MERCADO",
+      "title": "¿Qué futuro le espera a Isaac Del Toro si Paul Seixas ficha por UAE?",
+      "summary": "El posible salto de la joven promesa francesa Paul Seixas al equipo UAE Team Emirates XRG podría reorganizar el calendario de vueltas de una semana.",
+      "full_text": "El posible salto de la joven promesa francesa Paul Seixas al equipo UAE Team Emirates XRG podría reorganizar el calendario de vueltas de una semana y grandes vueltas para los jóvenes talentos de la escuadra emiratí.",
+      "source": "Cyclism'Actu",
+      "url": "https://cyclismactu.net"
+    },
+    {
+      "id": "news-2",
+      "country_code": "BE",
+      "country": "Bélgica",
+      "category": "CALENDARIO",
+      "title": "Remco Evenepoel apunta a su regreso a la París-Niza en 2027",
+      "summary": "Según informa el diario belga Het Laatste Nieuws, Remco Evenepoel (Red Bull-BORA-hansgrohe) habría diseñado su bloque primaveral con París-Niza como eje.",
+      "full_text": "Según informa el diario belga Het Laatste Nieuws, Remco Evenepoel (Red Bull-BORA-hansgrohe) habría diseñado su bloque primaveral con la París-Niza como primera gran prueba por etapas antes de las Ardenas.",
+      "source": "Het Laatste Nieuws",
+      "url": "https://hln.be"
+    },
+    {
+      "id": "news-3",
+      "country_code": "NL",
+      "country": "Países Bajos",
+      "category": "CLÁSICAS",
+      "title": "Tom Dumoulin rechaza cambiar las fechas de París-Roubaix",
+      "summary": "El exganador del Giro de Italia defiende mantener el calendario tradicional de los monumentos adoquinados frente a las propuestas de reforma.",
+      "full_text": "El exganador del Giro de Italia Tom Dumoulin defiende mantener el calendario tradicional de los monumentos adoquinados frente a las propuestas de reorganización del WorldTour.",
+      "source": "WielerFlits",
+      "url": "https://wielerflits.nl"
+    },
+    {
+      "id": "news-4",
+      "country_code": "BE",
+      "country": "Bélgica",
+      "category": "MONUMENTOS",
+      "title": "Wout van Aert prepara su bloque de clásicas adoquinadas para 2027",
+      "summary": "El corredor belga del Team Visma-Lease a Bike centrará su primavera en el Tour de Flandes y la París-Roubaix tras ajustar su calendario invernal.",
+      "full_text": "El corredor belga del Team Visma-Lease a Bike centrará su primavera en el Tour de Flandes y la París-Roubaix tras ajustar su calendario invernal de ciclocrós y concentraciones en altura.",
+      "source": "Sporza",
+      "url": "https://sporza.be"
+    }
+  ]
+}
