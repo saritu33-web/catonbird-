@@ -1,3 +1,4 @@
+import html
 import json
 import re
 import hashlib
@@ -55,9 +56,12 @@ MESES = [
 ]
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
+
 def clean_html(raw: str) -> str:
-    text = re.sub(r"<[^>]+>", "", raw or "")
+    unescaped = html.unescape(raw or "")
+    text = re.sub(r"<[^>]+>", "", unescaped)
     return re.sub(r"\s+", " ", text).strip()
+
 
 def translate_to_es(text: str, source_lang: str) -> str:
     if not text or source_lang == "es":
@@ -74,9 +78,22 @@ def translate_to_es(text: str, source_lang: str) -> str:
     except Exception:
         return text
 
+
+def detect_category(title_es: str, default_cat: str) -> str:
+    t = title_es.lower()
+    if any(k in t for k in ["ficha", "contrato", "mercado", "equipo", "traspaso", "renov"]):
+        return "MERCADO"
+    if any(k in t for k in ["roubaix", "flandes", "san remo", "lieja", "clásica", "monumento"]):
+        return "CLÁSICAS"
+    if any(k in t for k in ["calendario", "tour", "giro", "vuelta", "parís-niza", "etapa"]):
+        return "CALENDARIO"
+    return default_cat
+
+
 def fetch_feed(feed_info: dict, limit: int = 3) -> list:
     articles = []
-    full_url = "https://" + feed_info["host"] + feed_info["path"]
+    clean_host = feed_info["host"].replace("https://", "").replace("http://", "").strip("/")
+    full_url = f"https://{clean_host}{feed_info['path']}"
     req = urllib.request.Request(
         full_url,
         headers={
@@ -98,14 +115,14 @@ def fetch_feed(feed_info: dict, limit: int = 3) -> list:
                 continue
 
             title_es = translate_to_es(raw_title, feed_info["lang"])
-            desc_es = translate_to_es(raw_desc[:300], feed_info["lang"]) if raw_desc else title_es
+            desc_es = translate_to_es(raw_desc[:320], feed_info["lang"]) if raw_desc else title_es
             uid = hashlib.md5(raw_title.encode("utf-8")).hexdigest()[:10]
 
             articles.append({
                 "id": uid,
                 "country_code": feed_info["country_code"],
                 "country": feed_info["country"],
-                "category": feed_info["category"],
+                "category": detect_category(title_es, feed_info["category"]),
                 "title": title_es,
                 "summary": desc_es[:165] + ("..." if len(desc_es) > 165 else ""),
                 "full_text": desc_es,
@@ -118,13 +135,14 @@ def fetch_feed(feed_info: dict, limit: int = 3) -> list:
 
     return articles
 
+
 def main():
     collected = []
     for feed in FEEDS:
         collected.extend(fetch_feed(feed, limit=3))
 
     if not collected:
-        print("No se obtuvieron noticias nuevas.")
+        print("No se obtuvieron noticias nuevas; se conserva el archivo anterior.")
         return
 
     now = datetime.now()
@@ -136,7 +154,8 @@ def main():
         "articles": collected[:12]
     }
     OUTPUT_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Guardadas {len(payload['articles'])} noticias nuevas.")
+    print(f"Guardadas {len(payload['articles'])} noticias nuevas en {OUTPUT_FILE}")
+
 
 if __name__ == "__main__":
     main()
