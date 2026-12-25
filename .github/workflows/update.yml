@@ -12,7 +12,8 @@ OUTPUT_FILE = BASE_DIR / "data" / "news.json"
 
 FEEDS = [
     {
-        "url": "https://wielerflits.nl",
+        "host": "www.wielerflits.nl",
+        "path": "/feed/",
         "source": "WielerFlits",
         "country": "Países Bajos",
         "country_code": "NL",
@@ -20,7 +21,8 @@ FEEDS = [
         "category": "CLÁSICAS"
     },
     {
-        "url": "https://cyclismactu.net",
+        "host": "www.cyclismactu.net",
+        "path": "/rss/actualite.xml",
         "source": "Cyclism'Actu",
         "country": "Francia",
         "country_code": "FR",
@@ -28,20 +30,22 @@ FEEDS = [
         "category": "PELOTÓN"
     },
     {
-        "url": "https://esciclismo.com",
-        "source": "EsCiclismo",
-        "country": "España",
-        "country_code": "ES",
-        "lang": "es",
-        "category": "ACTUALIDAD"
-    },
-    {
-        "url": "https://cyclingnews.com",
+        "host": "https://cyclingnews.com",
+        "path": "/feeds/all",
         "source": "Cyclingnews",
         "country": "Internacional",
         "country_code": "INT",
         "lang": "en",
         "category": "PELOTÓN"
+    },
+    {
+        "host": "www.ciclismoafondo.es",
+        "path": "/rss/noticias",
+        "source": "Ciclismo a Fondo",
+        "country": "España",
+        "country_code": "ES",
+        "lang": "es",
+        "category": "ACTUALIDAD"
     }
 ]
 
@@ -59,9 +63,10 @@ def translate_to_es(text: str, source_lang: str) -> str:
     if not text or source_lang == "es":
         return text
     try:
-        q = urllib.parse.quote(text[:500])
-        base = "https://googleapis.com"
-        url = f"{base}?client=gtx&sl={source_lang}&tl=es&dt=t&q={q}"
+        q = urllib.parse.quote(text[:450])
+        t_host = "https://googleapis.com"
+        t_path = "/translate_a/single"
+        url = f"https://{t_host}{t_path}?client=gtx&sl={source_lang}&tl=es&dt=t&q={q}"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -71,9 +76,13 @@ def translate_to_es(text: str, source_lang: str) -> str:
 
 def fetch_feed(feed_info: dict, limit: int = 3) -> list:
     articles = []
+    full_url = "https://" + feed_info["host"] + feed_info["path"]
     req = urllib.request.Request(
-        feed_info["url"],
-        headers={"User-Agent": "Mozilla/5.0 (Mozilla/5.0 CatonbirdReader)"}
+        full_url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "application/rss+xml, application/xml, text/xml, */*"
+        }
     )
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -89,7 +98,7 @@ def fetch_feed(feed_info: dict, limit: int = 3) -> list:
                 continue
 
             title_es = translate_to_es(raw_title, feed_info["lang"])
-            desc_es = translate_to_es(raw_desc[:320], feed_info["lang"]) if raw_desc else title_es
+            desc_es = translate_to_es(raw_desc[:300], feed_info["lang"]) if raw_desc else title_es
             uid = hashlib.md5(raw_title.encode("utf-8")).hexdigest()[:10]
 
             articles.append({
@@ -105,7 +114,7 @@ def fetch_feed(feed_info: dict, limit: int = 3) -> list:
             })
         print(f"OK {feed_info['source']}: {len(articles)} noticias")
     except Exception as e:
-        print(f"Error en {feed_info['source']}: {e}")
+        print(f"Aviso en {feed_info['source']}: {e}")
 
     return articles
 
