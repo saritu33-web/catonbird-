@@ -17,7 +17,7 @@ async function loadNews() {
     const data = await res.json();
     allNews = Array.isArray(data.articles) ? data.articles : new Array();
     const dateLabel = data.updated_at || "Hoy";
-    document.getElementById("subtitle").textContent = allNews.length + " noticias diarias de ciclismo de carretera masculino · " + dateLabel;
+    document.getElementById("subtitle").textContent = allNews.length + " noticias diarias de ciclismo · " + dateLabel;
     document.getElementById("updatedText").textContent = "Actualizado · " + dateLabel;
     renderPills();
     renderCards();
