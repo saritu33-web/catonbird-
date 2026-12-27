@@ -28,6 +28,7 @@
     .btn {
       border: 1px solid #394b5e; background: #23303d; color: #fff;
       padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center;
     }
     .stage {
       position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
@@ -55,6 +56,7 @@
   <div class="wrap">
     <div class="topbar">
       <div class="hud-group">
+        <a class="btn" href="./index.html" target="_top">← Noticias</a>
         <span class="tag" id="hudLap">VUELTA 1/3</span>
         <span id="hudTime">00.00s</span>
         <span id="hudPos">1º</span>
@@ -111,49 +113,27 @@
       const W = canvas.width, H = canvas.height;
 
       const WAYPOINTS = [
-        { x: 560, y: 472 },
-        { x: 250, y: 472 },
-        { x: 105, y: 435 },
-        { x: 95,  y: 310 },
-        { x: 185, y: 245 },
-        { x: 110, y: 150 },
-        { x: 185, y: 78  },
-        { x: 350, y: 78  },
-        { x: 475, y: 145 },
-        { x: 640, y: 92  },
-        { x: 820, y: 108 },
-        { x: 882, y: 215 },
-        { x: 820, y: 315 },
-        { x: 660, y: 295 },
-        { x: 605, y: 375 },
-        { x: 855, y: 395 },
-        { x: 855, y: 472 },
-        { x: 690, y: 472 }
+        { x: 560, y: 472 }, { x: 250, y: 472 }, { x: 105, y: 435 }, { x: 95,  y: 310 },
+        { x: 185, y: 245 }, { x: 110, y: 150 }, { x: 185, y: 78  }, { x: 350, y: 78  },
+        { x: 475, y: 145 }, { x: 640, y: 92  }, { x: 820, y: 108 }, { x: 882, y: 215 },
+        { x: 820, y: 315 }, { x: 660, y: 295 }, { x: 605, y: 375 }, { x: 855, y: 395 },
+        { x: 855, y: 472 }, { x: 690, y: 472 }
       ];
 
       const BARRIERS = [
-        { x1: 215, y1: 515, x2: 865, y2: 522 },
-        { x1: 310, y1: 422, x2: 825, y2: 422 },
-        { x1: 62,  y1: 270, x2: 85,  y2: 485 },
-        { x1: 142, y1: 265, x2: 245, y2: 265 },
-        { x1: 268, y1: 195, x2: 342, y2: 265 },
-        { x1: 252, y1: 365, x2: 325, y2: 288 },
-        { x1: 562, y1: 378, x2: 632, y2: 265 },
-        { x1: 668, y1: 382, x2: 830, y2: 385 },
-        { x1: 838, y1: 358, x2: 892, y2: 395 },
-        { x1: 892, y1: 395, x2: 892, y2: 478 }
+        { x1: 215, y1: 515, x2: 865, y2: 522 }, { x1: 310, y1: 422, x2: 825, y2: 422 },
+        { x1: 62,  y1: 270, x2: 85,  y2: 485 }, { x1: 142, y1: 265, x2: 245, y2: 265 },
+        { x1: 268, y1: 195, x2: 342, y2: 265 }, { x1: 252, y1: 365, x2: 325, y2: 288 },
+        { x1: 562, y1: 378, x2: 632, y2: 265 }, { x1: 668, y1: 382, x2: 830, y2: 385 },
+        { x1: 838, y1: 358, x2: 892, y2: 395 }, { x1: 892, y1: 395, x2: 892, y2: 478 }
       ];
 
       const TRACK_HALF_WIDTH = 44;
       const LAPS_TO_WIN = 3;
-
       const PUDDLES = [
-        { x: 220, y: 472, rx: 34, ry: 12 },
-        { x: 745, y: 102, rx: 36, ry: 12 },
-        { x: 635, y: 335, rx: 30, ry: 11 },
-        { x: 785, y: 472, rx: 34, ry: 12 }
+        { x: 220, y: 472, rx: 34, ry: 12 }, { x: 745, y: 102, rx: 36, ry: 12 },
+        { x: 635, y: 335, rx: 30, ry: 11 }, { x: 785, y: 472, rx: 34, ry: 12 }
       ];
-
       const SAND_SEGMENTS = new Set([4, 5, 6]);
       const CLIMB_SEGMENTS = new Set([8, 9]);
       const PLANKS_ZONE = { x: 375, y: 335, w: 120, h: 52 };
@@ -167,7 +147,6 @@
       let playerId = 0, riders = [], raceTime = 0, finished = false;
       let bestTime = null;
       try { bestTime = Number(localStorage.getItem('klassiekers_cx_best') || 0) || null; } catch (_) {}
-
       const keys = { up: false, down: false, left: false, right: false };
 
       function distToSegment(px, py, ax, ay, bx, by) {
@@ -218,4 +197,41 @@
       function traceTrackPath() {
         ctx.beginPath();
         WAYPOINTS.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.closePath
+        ctx.closePath();
+      }
+
+      function drawBarriers() {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const b of BARRIERS) {
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2);
+          ctx.strokeStyle = '#11161c'; ctx.lineWidth = 10; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2);
+          ctx.strokeStyle = '#ff6b00'; ctx.lineWidth = 5; ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(b.x1 - 3, b.y1 - 3, 6, 6);
+          ctx.fillRect(b.x2 - 3, b.y2 - 3, 6, 6);
+        }
+        ctx.restore();
+      }
+
+      function drawTrack() {
+        ctx.fillStyle = '#3b7a1e'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#458a24';
+        for (let y = 12; y < H; y += 26) {
+          for (let x = 12; x < W; x += 34) {
+            ctx.fillRect((x + (y % 52 === 0 ? 12 : 0)) % W, y, 6, 2);
+          }
+        }
+        ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        traceTrackPath(); ctx.strokeStyle = '#231810'; ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 14; ctx.stroke();
+        traceTrackPath(); ctx.strokeStyle = '#d9d9d9'; ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 8; ctx.stroke();
+        traceTrackPath(); ctx.strokeStyle = '#6f4e37'; ctx.lineWidth = TRACK_HALF_WIDTH * 2; ctx.stroke();
+
+        for (const segIdx of SAND_SEGMENTS) {
+          const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = '#d8b467'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.85; ctx.stroke();
+        }
+        for (const segIdx of CLIMB_SEGMENTS) {
+          const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
