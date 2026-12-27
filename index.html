@@ -5,6 +5,68 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KLASSIEKERS — Noticias diarias de ciclismo</title>
   <link rel="stylesheet" href="./style.css?v=12" />
+  <style>
+    .top-actions {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .top-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid #2f4054;
+      background: #141c24;
+      color: #f1f5f9;
+    }
+    .top-action-btn.play {
+      background: #ffd166;
+      color: #0f141a;
+      border-color: #ffd166;
+    }
+    .top-action-btn:hover { filter: brightness(1.08); }
+    .cx-drawer {
+      margin: 12px 0 18px;
+      background: #141c24;
+      border: 1px solid #2f4054;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .cx-drawer > summary {
+      cursor: pointer;
+      padding: 11px 16px;
+      font-weight: 700;
+      color: #ffd166;
+      background: #19232e;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cx-drawer > summary::-webkit-details-marker { display: none; }
+    .cx-frame-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 440px;
+      background: #070a0d;
+    }
+    .cx-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+  </style>
 </head>
 <body>
   <div class="container">
@@ -24,6 +86,12 @@
           <input type="text" id="searchInput" placeholder="Buscar corredor, equipo o tema..." />
         </div>
         <button class="saved-btn" id="toggleSaved">&#9733; <span id="savedCount">0</span></button>
+
+        <div class="top-actions" aria-label="Accesos rápidos">
+          <button type="button" class="top-action-btn play" id="playGameBtn">PLAY GAME</button>
+          <a class="top-action-btn" href="./cx-game.html" id="namurCxLink">NAMURCX</a>
+          <button type="button" class="top-action-btn" id="contactBtn">CONTACT</button>
+        </div>
 
         <div class="sponsors-marquee">
           <div class="sponsors-track">
@@ -57,6 +125,16 @@
       <div class="updated-text" id="updatedText"></div>
     </div>
 
+    <details class="cx-drawer" id="cxDrawer">
+      <summary>
+        <span>Circuito CX Retro (MVDP / VAER / PIDC)</span>
+        <span id="cxDrawerState">Abrir</span>
+      </summary>
+      <div class="cx-frame-wrap">
+        <iframe id="cxFrame" data-src="./cx-game.html" title="KLASSIEKERS CX"></iframe>
+      </div>
+    </details>
+
     <main class="grid" id="newsGrid"></main>
   </div>
 
@@ -76,6 +154,51 @@
     </div>
   </div>
 
+  <script>
+    (function () {
+      const drawer = document.getElementById('cxDrawer');
+      const frame = document.getElementById('cxFrame');
+      const stateText = document.getElementById('cxDrawerState');
+      const playGameBtn = document.getElementById('playGameBtn');
+      const contactBtn = document.getElementById('contactBtn');
+
+      const backdrop = document.getElementById('modalBackdrop');
+      const modalCountry = document.getElementById('modalCountry');
+      const modalCategory = document.getElementById('modalCategory');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const modalSource = document.getElementById('modalSource');
+      const modalLink = document.getElementById('modalLink');
+
+      function syncDrawer() {
+        stateText.textContent = drawer.open ? 'Cerrar' : 'Abrir';
+        if (drawer.open && !frame.getAttribute('src')) {
+          frame.setAttribute('src', frame.dataset.src);
+        }
+      }
+
+      drawer.addEventListener('toggle', syncDrawer);
+
+      playGameBtn.addEventListener('click', () => {
+        drawer.open = true;
+        syncDrawer();
+        drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      contactBtn.addEventListener('click', () => {
+        if (!backdrop || !modalTitle || !modalBody) return;
+        modalCountry.textContent = 'KLASSIEKERS';
+        modalCategory.textContent = 'CONTACTO';
+        modalTitle.textContent = 'Redacción y colaboraciones';
+        modalBody.textContent = 'Envía propuestas, correcciones o patrocinios para KLASSIEKERS desde tu canal habitual o repositorio.';
+        modalSource.textContent = 'catonbird.com';
+        modalLink.href = './index.html';
+        modalLink.textContent = 'Volver a portada';
+        backdrop.classList.add('open');
+        backdrop.style.display = 'flex';
+      });
+    })();
+  </script>
   <script src="./app.js"></script>
 </body>
 </html>
