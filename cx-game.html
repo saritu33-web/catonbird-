@@ -46,8 +46,8 @@
       width: 64px; height: 52px; border-radius: 12px; border: 1px solid #3b4f63;
       background: #1a242f; color: #fff; font-size: 20px; font-weight: 700; touch-action: none;
     }
-    .t-btn.go { width: 88px; background: #1e4d2b; border-color: #3da35d; }
-    .t-btn.brk { width: 68px; background: #4d2222; border-color: #a33d3d; }
+    .t-btn.go { width: 84px; background: #1e4d2b; border-color: #3da35d; font-size: 14px; }
+    .t-btn.brk { width: 72px; background: #4d2222; border-color: #a33d3d; font-size: 14px; }
     @media (pointer: coarse), (max-width: 820px) { .touch-controls { display: flex; } }
   </style>
 </head>
@@ -86,7 +86,7 @@
       </div>
       <div class="touch-pad">
         <button class="t-btn brk" data-key="down">FRENO</button>
-        <button class="t-btn go" data-key="up">GAS</button>
+        <button class="t-btn go" data-key="up">EXTRA</button>
       </div>
     </div>
   </div>
@@ -96,7 +96,6 @@
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
 
-    // Circuito ancho sin solapes: sentido antihorario limpio
     const WAYPOINTS = [
       { x: 560, y: 472 }, // Meta
       { x: 250, y: 472 },
@@ -121,7 +120,6 @@
     const TRACK_HALF_WIDTH = 44;
     const LAPS_TO_WIN = 3;
 
-    // Charcos colocados sobre el centro del trazado
     const PUDDLES = [
       { x: 220, y: 472, rx: 34, ry: 12 },
       { x: 745, y: 102, rx: 36, ry: 12 },
@@ -190,264 +188,4 @@
     }
 
     function traceTrackPath() {
-      ctx.beginPath();
-      WAYPOINTS.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.closePath();
-    }
-
-    function drawTrack() {
-      // Césped con textura retro
-      ctx.fillStyle = '#3b7a1e';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#458a24';
-      for (let y = 12; y < H; y += 26) {
-        for (let x = 12; x < W; x += 34) {
-          ctx.fillRect((x + (y % 52 === 0 ? 12 : 0)) % W, y, 6, 2);
-        }
-      }
-
-      ctx.save();
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-
-      // Borde exterior de contención + cinta blanca/roja
-      traceTrackPath();
-      ctx.strokeStyle = '#231810';
-      ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 14;
-      ctx.stroke();
-
-      traceTrackPath();
-      ctx.strokeStyle = '#d9d9d9';
-      ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 8;
-      ctx.stroke();
-
-      // Tierra base del circuito
-      traceTrackPath();
-      ctx.strokeStyle = '#6f4e37';
-      ctx.lineWidth = TRACK_HALF_WIDTH * 2;
-      ctx.stroke();
-
-      // Tramo de arena siguiendo el trazado
-      for (const segIdx of SAND_SEGMENTS) {
-        const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = '#d8b467'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.85; ctx.stroke();
-      }
-
-      // Subida de Namur siguiendo el trazado + galones
-      for (const segIdx of CLIMB_SEGMENTS) {
-        const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = '#442615'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.92; ctx.stroke();
-      }
-
-      // Línea central / rodera guía
-      traceTrackPath();
-      ctx.setLineDash([12, 14]);
-      ctx.strokeStyle = 'rgba(255, 240, 200, 0.25)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Tablones
-      ctx.fillStyle = '#8b5a2b';
-      ctx.fillRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
-      ctx.strokeStyle = '#2e1a0c'; ctx.lineWidth = 3;
-      ctx.strokeRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
-      for (let x = PLANKS_ZONE.x + 20; x < PLANKS_ZONE.x + PLANKS_ZONE.w; x += 24) {
-        ctx.beginPath(); ctx.moveTo(x, PLANKS_ZONE.y); ctx.lineTo(x, PLANKS_ZONE.y + PLANKS_ZONE.h); ctx.stroke();
-      }
-
-      // Charcos deslizantes
-      for (const p of PUDDLES) {
-        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#4b98c7'; ctx.fill();
-        ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 2; ctx.stroke();
-      }
-
-      // Etiqueta Namur
-      ctx.fillStyle = '#ff9f43';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('NAMUR ▲▲▲', 560, 82);
-
-      // Meta
-      const m = WAYPOINTS[0];
-      for (let i = -3; i <= 3; i++) {
-        ctx.fillStyle = (i % 2 === 0) ? '#fff' : '#111';
-        ctx.fillRect(m.x - 5, m.y + i * 11 - 5, 10, 11);
-      }
-      ctx.restore();
-    }
-
-    function updatePhysics(dt) {
-      if (!finished) raceTime += dt;
-
-      for (const r of riders) {
-        const info = nearestTrackInfo(r.x, r.y);
-        const onPuddle = inPuddle(r.x, r.y);
-        const onSand = SAND_SEGMENTS.has(info.seg);
-        const onClimb = CLIMB_SEGMENTS.has(info.seg);
-        const onPlanks = inRect(r.x, r.y, PLANKS_ZONE);
-
-        let thrust = 265, drag = 0.982, turnRate = 3.5;
-        if (onSand) { thrust *= 0.82; drag = 0.968; }
-        if (onPlanks) { thrust *= 0.78; }
-        if (onClimb) { thrust *= (info.seg === 8 ? 0.82 : 1.14); }
-        if (onPuddle) { turnRate *= 0.6; drag = 0.992; }
-        if (info.dist > TRACK_HALF_WIDTH) { thrust *= 0.65; drag = 0.952; }
-
-        let throttle = 0, steer = 0;
-        if (r.id === playerId && !finished) {
-          if (keys.up) throttle += 1;
-          if (keys.down) throttle -= 0.65;
-          if (keys.left) steer -= 1;
-          if (keys.right) steer += 1;
-        } else {
-          const target = WAYPOINTS[(info.seg + 2) % WAYPOINTS.length];
-          const desired = Math.atan2(target.y - r.y, target.x - r.x);
-          let diff = desired - r.angle;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          steer = Math.max(-1, Math.min(1, diff * 2.5));
-          throttle = onPuddle ? 0.78 : 0.92;
-        }
-
-        r.angle += steer * turnRate * dt;
-        r.vx = (r.vx + Math.cos(r.angle) * throttle * thrust * dt) * drag;
-        r.vy = (r.vy + Math.sin(r.angle) * throttle * thrust * dt) * drag;
-        r.x = Math.max(24, Math.min(W - 24, r.x + r.vx * dt));
-        r.y = Math.max(24, Math.min(H - 24, r.y + r.vy * dt));
-
-        const prevSeg = r.seg;
-        r.seg = info.seg;
-        if (prevSeg >= WAYPOINTS.length - 3 && r.seg <= 1 && r.progress > WAYPOINTS.length * 0.6) {
-          r.lap += 1;
-          if (r.id === playerId && r.lap > LAPS_TO_WIN && !finished) {
-            finished = true;
-            if (!bestTime || raceTime < bestTime) {
-              bestTime = raceTime;
-              localStorage.setItem('klassiekers_cx_best', bestTime.toFixed(2));
-            }
-            const rank = [...riders].sort((a, b) => b.progress - a.progress).findIndex(x => x.id === playerId) + 1;
-            document.getElementById('overlayTitle').textContent = rank === 1 ? '¡VICTORIA!' : `POSICIÓN ${rank}º`;
-            document.getElementById('overlayText').textContent = `Tiempo: ${raceTime.toFixed(2)}s`;
-            document.getElementById('overlay').classList.add('show');
-          }
-        }
-        r.progress = (r.lap - 1) * WAYPOINTS.length + r.seg + info.t;
-      }
-
-      for (let i = 0; i < riders.length; i++) {
-        for (let j = i + 1; j < riders.length; j++) {
-          const a = riders[i], b = riders[j];
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const dist = Math.hypot(dx, dy) || 0.001;
-          const minDist = a.radius + b.radius;
-          if (dist < minDist) {
-            const nx = dx / dist, ny = dy / dist;
-            const overlap = (minDist - dist) * 0.5;
-            a.x -= nx * overlap; a.y -= ny * overlap;
-            b.x += nx * overlap; b.y += ny * overlap;
-            const sepVel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-            if (sepVel < 0) {
-              const impulse = -(1 + 0.88) * sepVel * 0.5;
-              a.vx -= impulse * nx; a.vy -= impulse * ny;
-              b.vx += impulse * nx; b.vy += impulse * ny;
-            }
-          }
-        }
-      }
-    }
-
-    function drawRider(r) {
-      ctx.save();
-      ctx.translate(r.x, r.y);
-      ctx.rotate(r.angle);
-      ctx.fillStyle = '#14181d';
-      ctx.fillRect(-22, -3, 10, 6);
-      ctx.fillRect(12, -3, 10, 6);
-      ctx.beginPath(); ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
-      ctx.fillStyle = r.ball; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0d1117'; ctx.stroke();
-
-      if (r.stripe === 'rainbow') {
-        ['#0055a4', '#e11d2a', '#111111', '#facc15', '#16a34a'].forEach((c, idx) => {
-          ctx.fillStyle = c; ctx.fillRect(-r.radius + 2, -5.5 + idx * 2.2, (r.radius - 2) * 2, 2);
-        });
-      } else if (r.stripe === 'pinarello') {
-        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(-8, -5); ctx.lineTo(8, 4); ctx.stroke();
-      } else {
-        ctx.fillStyle = '#14181d'; ctx.fillRect(-r.radius + 2, -3.5, (r.radius - 2) * 2, 7);
-      }
-
-      ctx.beginPath(); ctx.arc(2, 0, 6.5, 0, Math.PI * 2);
-      ctx.fillStyle = r.helmet; ctx.fill();
-      ctx.strokeStyle = r.rbHelmet ? '#e11d2a' : '#111'; ctx.lineWidth = 1.8; ctx.stroke();
-
-      if (r.id === playerId) {
-        ctx.beginPath(); ctx.arc(0, 0, r.radius + 5, 0, Math.PI * 2);
-        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    function updateHud() {
-      const p = riders[playerId];
-      if (!p) return;
-      document.getElementById('hudLap').textContent = `VUELTA ${Math.min(p.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
-      document.getElementById('hudTime').textContent = raceTime.toFixed(2) + 's';
-      const pos = [...riders].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === playerId) + 1;
-      document.getElementById('hudPos').textContent = `${pos}º`;
-    }
-
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.033, (now - last) / 1000);
-      last = now;
-      updatePhysics(dt);
-      drawTrack();
-      riders.forEach(drawRider);
-      updateHud();
-      requestAnimationFrame(loop);
-    }
-
-    window.addEventListener('keydown', e => {
-      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
-      if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
-      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
-    });
-    window.addEventListener('keyup', e => {
-      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
-      if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
-      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
-    });
-
-    document.querySelectorAll('.t-btn').forEach(btn => {
-      const k = btn.dataset.key;
-      const on = e => { e.preventDefault(); keys[k] = true; };
-      const off = e => { e.preventDefault(); keys[k] = false; };
-      btn.addEventListener('pointerdown', on);
-      btn.addEventListener('pointerup', off);
-      btn.addEventListener('pointercancel', off);
-      btn.addEventListener('pointerleave', off);
-    });
-
-    document.querySelectorAll('.rider-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.rider-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        playerId = Number(btn.dataset.id);
-        resetRace();
-      });
-    });
-
-    document.getElementById('restartBtn').addEventListener('click', resetRace);
-    document.getElementById('playAgainBtn').addEventListener('click', resetRace);
-
-    resetRace();
-    requestAnimationFrame(loop);
-  </script>
-</body>
-</html>
+      
