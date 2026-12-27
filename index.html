@@ -2,539 +2,163 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KLASSIEKERS CX — Circuito Retro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KLASSIEKERS — Noticias de Ciclismo y CX</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background: #0c1116; color: #f3f6f9;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overflow: hidden; touch-action: none;
+      background: #0f141a;
+      color: #f1f5f9;
+      line-height: 1.5;
     }
-    .wrap { display: flex; flex-direction: column; height: 100%; max-width: 1180px; margin: 0 auto; padding: 8px; gap: 8px; }
-    .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      background: #141c24; border: 1px solid #273544; border-radius: 10px; padding: 8px 12px; font-size: 13px;
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 20, 26, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #263241;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .hud-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .tag { font-weight: 700; letter-spacing: 0.04em; color: #ffd166; }
-    .rider-select { display: flex; gap: 6px; align-items: center; }
-    .rider-btn {
-      border: 1px solid #394b5e; background: #1d2732; color: #fff;
-      padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffd166;
+      text-decoration: none;
     }
-    .rider-btn.active { border-color: #ffd166; box-shadow: 0 0 0 1px #ffd166 inset; }
-    .btn {
-      border: 1px solid #394b5e; background: #23303d; color: #fff;
-      padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .nav-link {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 8px;
     }
-    .stage {
-      position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
-      background: #070a0d; border-radius: 12px; border: 1px solid #273544; overflow: hidden;
+    .nav-link:hover { background: #1c2633; color: #fff; }
+    .nav-btn {
+      background: #ffd166;
+      color: #0f141a;
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-    .overlay {
-      position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
-      gap: 12px; background: rgba(7, 10, 13, 0.78); text-align: center; padding: 16px;
+    main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .card {
+      background: #161e28;
+      border: 1px solid #263241;
+      border-radius: 12px;
+      padding: 16px;
     }
-    .overlay.show { display: flex; }
-    .overlay h2 { margin: 0; font-size: 24px; color: #ffd166; }
-    .touch-controls { display: none; justify-content: space-between; align-items: center; gap: 12px; user-select: none; }
-    .touch-pad { display: flex; gap: 8px; }
-    .t-btn {
-      width: 64px; height: 52px; border-radius: 12px; border: 1px solid #3b4f63;
-      background: #1a242f; color: #fff; font-size: 20px; font-weight: 700; touch-action: none;
+    .card h2 { margin: 0 0 8px; font-size: 18px; color: #ffd166; }
+    .card p { margin: 0; color: #cbd5e1; font-size: 14px; }
+    details.game-drawer {
+      background: #141c24;
+      border: 1px solid #2f4054;
+      border-radius: 14px;
+      overflow: hidden;
     }
-    .t-btn.go { width: 84px; background: #1e4d2b; border-color: #3da35d; font-size: 14px; }
-    .t-btn.brk { width: 72px; background: #4d2222; border-color: #a33d3d; font-size: 14px; }
-    @media (pointer: coarse), (max-width: 820px) { .touch-controls { display: flex; } }
+    details.game-drawer > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 18px;
+      font-weight: 700;
+      color: #ffd166;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #19232e;
+    }
+    details.game-drawer > summary::-webkit-details-marker { display: none; }
+    .drawer-body { padding: 14px; }
+    .frame-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 460px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #263241;
+      background: #070a0d;
+    }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <div class="hud-group">
-        <span class="tag" id="hudLap">VUELTA 1/3</span>
-        <span id="hudTime">00.00s</span>
-        <span id="hudPos">1º</span>
-        <span id="hudBest">RÉCORD: --</span>
-      </div>
-      <div class="hud-group">
-        <div class="rider-select" id="riderSelect">
-          <button class="rider-btn active" data-id="0">MVDP</button>
-          <button class="rider-btn" data-id="1">VAER</button>
-          <button class="rider-btn" data-id="2">PIDC</button>
+  <header>
+    <a class="brand" href="./index.html">KLASSIEKERS</a>
+    <nav>
+      <a class="nav-link" href="#noticias">Noticias</a>
+      <a class="nav-link" href="#archivo">Archivo</a>
+      <button class="nav-btn" id="openGameBtn" type="button">Juego CX</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="noticias" class="grid">
+      <article class="card">
+        <h2>Namur bajo barro y tablones</h2>
+        <p>La sección técnica decide en la arena, el repecho y las curvas enlazadas antes de encarar la recta de meta.</p>
+      </article>
+      <article class="card">
+        <h2>Duelo MVDP, VAER y PIDC</h2>
+        <p>Tres estilos de carrera en un circuito rápido donde cortar por el césped sale caro contra las vallas.</p>
+      </article>
+      <article class="card">
+        <h2>Final con descorche</h2>
+        <p>Tres vueltas al límite para ganarse el champán en la línea de meta.</p>
+      </article>
+    </section>
+
+    <details class="game-drawer" id="gameDrawer">
+      <summary>
+        <span>Arcade KLASSIEKERS CX — Abrir / cerrar circuito</span>
+        <span id="drawerState">Cerrado</span>
+      </summary>
+      <div class="drawer-body">
+        <div class="frame-wrap">
+          <iframe id="cxFrame" data-src="./cx-game.html" title="KLASSIEKERS CX" loading="lazy"></iframe>
         </div>
-        <button class="btn" id="restartBtn">Reiniciar</button>
       </div>
-    </div>
+    </details>
 
-    <div class="stage">
-      <canvas id="game" width="960" height="540"></canvas>
-      <div class="overlay" id="overlay">
-        <h2 id="overlayTitle">¡META!</h2>
-        <p id="overlayText"></p>
-        <button class="btn" id="playAgainBtn">Correr otra vez</button>
-      </div>
-    </div>
-
-    <div class="touch-controls">
-      <div class="touch-pad">
-        <button class="t-btn" data-key="left">◀</button>
-        <button class="t-btn" data-key="right">▶</button>
-      </div>
-      <div class="touch-pad">
-        <button class="t-btn brk" data-key="down">FRENO</button>
-        <button class="t-btn go" data-key="up">EXTRA</button>
-      </div>
-    </div>
-  </div>
+    <section id="archivo" class="card">
+      <h2>Archivo de Clásicas</h2>
+      <p>Crónicas, tiempos y récords de la comunidad.</p>
+    </section>
+  </main>
 
   <script>
     (function () {
-      function showError(msg) {
-        if (document.getElementById('cxErrorBox')) return;
-        const box = document.createElement('div');
-        box.id = 'cxErrorBox';
-        box.style.cssText = 'position:fixed;inset:12px;z-index:9999;background:#2b0909;color:#ffd6d6;padding:14px;border-radius:10px;font:12px/1.4 monospace;overflow:auto;';
-        box.textContent = 'Error en cx-game.html: ' + msg;
-        document.body.appendChild(box);
-      }
-      window.addEventListener('error', (e) => showError((e.message || 'desconocido') + ' (' + (e.lineno || '?') + ')'));
-      window.addEventListener('unhandledrejection', (e) => showError(String(e.reason || 'promesa rechazada')));
+      const drawer = document.getElementById('gameDrawer');
+      const frame = document.getElementById('cxFrame');
+      const stateLabel = document.getElementById('drawerState');
+      const openBtn = document.getElementById('openGameBtn');
 
-      const canvas = document.getElementById('game');
-      const ctx = canvas && canvas.getContext('2d');
-      if (!canvas || !ctx) { showError('Canvas no disponible'); return; }
-
-      const W = canvas.width, H = canvas.height;
-
-      const WAYPOINTS = [
-        { x: 560, y: 472 },
-        { x: 250, y: 472 },
-        { x: 105, y: 435 },
-        { x: 95,  y: 310 },
-        { x: 185, y: 245 },
-        { x: 110, y: 150 },
-        { x: 185, y: 78  },
-        { x: 350, y: 78  },
-        { x: 475, y: 145 },
-        { x: 640, y: 92  },
-        { x: 820, y: 108 },
-        { x: 882, y: 215 },
-        { x: 820, y: 315 },
-        { x: 660, y: 295 },
-        { x: 605, y: 375 },
-        { x: 855, y: 395 },
-        { x: 855, y: 472 },
-        { x: 690, y: 472 }
-      ];
-
-      const BARRIERS = [
-        { x1: 215, y1: 515, x2: 865, y2: 522 },
-        { x1: 310, y1: 422, x2: 825, y2: 422 },
-        { x1: 62,  y1: 270, x2: 85,  y2: 485 },
-        { x1: 142, y1: 265, x2: 245, y2: 265 },
-        { x1: 268, y1: 195, x2: 342, y2: 265 },
-        { x1: 252, y1: 365, x2: 325, y2: 288 },
-        { x1: 562, y1: 378, x2: 632, y2: 265 },
-        { x1: 668, y1: 382, x2: 830, y2: 385 },
-        { x1: 838, y1: 358, x2: 892, y2: 395 },
-        { x1: 892, y1: 395, x2: 892, y2: 478 }
-      ];
-
-      const TRACK_HALF_WIDTH = 44;
-      const LAPS_TO_WIN = 3;
-
-      const PUDDLES = [
-        { x: 220, y: 472, rx: 34, ry: 12 },
-        { x: 745, y: 102, rx: 36, ry: 12 },
-        { x: 635, y: 335, rx: 30, ry: 11 },
-        { x: 785, y: 472, rx: 34, ry: 12 }
-      ];
-
-      const SAND_SEGMENTS = new Set([4, 5, 6]);
-      const CLIMB_SEGMENTS = new Set([8, 9]);
-      const PLANKS_ZONE = { x: 375, y: 335, w: 120, h: 52 };
-
-      const RIDERS_CFG = [
-        { code: 'MVDP', accent: '#f5f7fa', ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
-        { code: 'VAER', accent: '#60a5fa', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
-        { code: 'PIDC', accent: '#facc15', ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' }
-      ];
-
-      let playerId = 0, riders = [], raceTime = 0, finished = false;
-      let bestTime = null;
-      try { bestTime = Number(localStorage.getItem('klassiekers_cx_best') || 0) || null; } catch (_) {}
-
-      const keys = { up: false, down: false, left: false, right: false };
-
-      function distToSegment(px, py, ax, ay, bx, by) {
-        const vx = bx - ax, vy = by - ay;
-        const len2 = vx * vx + vy * vy || 1;
-        const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2));
-        const cx = ax + t * vx, cy = ay + t * vy;
-        return { dist: Math.hypot(px - cx, py - cy), t, cx, cy };
-      }
-
-      function nearestTrackInfo(x, y) {
-        let best = { dist: Infinity, seg: 0, cx: x, cy: y, t: 0 };
-        for (let i = 0; i < WAYPOINTS.length; i++) {
-          const a = WAYPOINTS[i], b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
-          const res = distToSegment(x, y, a.x, a.y, b.x, b.y);
-          if (res.dist < best.dist) best = { ...res, seg: i };
-        }
-        return best;
-      }
-
-      function inPuddle(x, y) {
-        return PUDDLES.some(p => ((x - p.x) ** 2) / (p.rx ** 2) + ((y - p.y) ** 2) / (p.ry ** 2) <= 1);
-      }
-
-      function inRect(x, y, r) {
-        return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-      }
-
-      function updateBestHud() {
-        document.getElementById('hudBest').textContent = 'RÉCORD: ' + (bestTime ? bestTime.toFixed(2) + 's' : '--');
-      }
-
-      function resetRace() {
-        raceTime = 0; finished = false;
-        document.getElementById('overlay').classList.remove('show');
-        const a = WAYPOINTS[0], b = WAYPOINTS[1];
-        const baseAngle = Math.atan2(b.y - a.y, b.x - a.x);
-
-        riders = RIDERS_CFG.map((cfg, idx) => ({
-          id: idx, ...cfg,
-          x: a.x + idx * 14, y: a.y - 20 + idx * 20,
-          vx: 0, vy: 0, angle: baseAngle, radius: 12,
-          lap: 1, seg: 0, progress: 0
-        }));
-        updateBestHud();
-      }
-
-      function traceTrackPath() {
-        ctx.beginPath();
-        WAYPOINTS.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.closePath();
-      }
-
-      function drawBarriers() {
-        ctx.save();
-        ctx.lineCap = 'round';
-        for (const b of BARRIERS) {
-          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2);
-          ctx.strokeStyle = '#11161c'; ctx.lineWidth = 10; ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2);
-          ctx.strokeStyle = '#ff6b00'; ctx.lineWidth = 5; ctx.stroke();
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(b.x1 - 3, b.y1 - 3, 6, 6);
-          ctx.fillRect(b.x2 - 3, b.y2 - 3, 6, 6);
-        }
-        ctx.restore();
-      }
-
-      function drawTrack() {
-        ctx.fillStyle = '#3b7a1e';
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#458a24';
-        for (let y = 12; y < H; y += 26) {
-          for (let x = 12; x < W; x += 34) {
-            ctx.fillRect((x + (y % 52 === 0 ? 12 : 0)) % W, y, 6, 2);
-          }
-        }
-
-        ctx.save();
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-
-        traceTrackPath(); ctx.strokeStyle = '#231810'; ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 14; ctx.stroke();
-        traceTrackPath(); ctx.strokeStyle = '#d9d9d9'; ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 8; ctx.stroke();
-        traceTrackPath(); ctx.strokeStyle = '#6f4e37'; ctx.lineWidth = TRACK_HALF_WIDTH * 2; ctx.stroke();
-
-        for (const segIdx of SAND_SEGMENTS) {
-          const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
-          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-          ctx.strokeStyle = '#d8b467'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.85; ctx.stroke();
-        }
-        for (const segIdx of CLIMB_SEGMENTS) {
-          const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
-          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-          ctx.strokeStyle = '#442615'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.92; ctx.stroke();
-        }
-
-        traceTrackPath();
-        ctx.setLineDash([12, 14]);
-        ctx.strokeStyle = 'rgba(255, 240, 200, 0.25)';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = '#8b5a2b';
-        ctx.fillRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
-        ctx.strokeStyle = '#2e1a0c'; ctx.lineWidth = 3;
-        ctx.strokeRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
-        for (let x = PLANKS_ZONE.x + 20; x < PLANKS_ZONE.x + PLANKS_ZONE.w; x += 24) {
-          ctx.beginPath(); ctx.moveTo(x, PLANKS_ZONE.y); ctx.lineTo(x, PLANKS_ZONE.y + PLANKS_ZONE.h); ctx.stroke();
-        }
-
-        for (const p of PUDDLES) {
-          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-          ctx.fillStyle = '#4b98c7'; ctx.fill();
-          ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 2; ctx.stroke();
-        }
-
-        ctx.fillStyle = '#ff9f43';
-        ctx.font = 'bold 13px monospace';
-        ctx.fillText('NAMUR ▲▲▲', 560, 82);
-
-        const m = WAYPOINTS[0];
-        for (let i = -3; i <= 3; i++) {
-          ctx.fillStyle = (i % 2 === 0) ? '#fff' : '#111';
-          ctx.fillRect(m.x - 5, m.y + i * 11 - 5, 10, 11);
-        }
-        ctx.restore();
-
-        drawBarriers();
-      }
-
-      function drawLeaderboard() {
-        const sorted = [...riders].sort((a, b) => b.progress - a.progress);
-        const boxX = W - 188, boxY = 14, boxW = 174, boxH = 86;
-
-        ctx.save();
-        ctx.fillStyle = 'rgba(12, 17, 22, 0.86)';
-        ctx.fillRect(boxX, boxY, boxW, boxH);
-        ctx.strokeStyle = '#394b5e';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(boxX, boxY, boxW, boxH);
-
-        ctx.fillStyle = '#ffd166';
-        ctx.font = 'bold 11px monospace';
-        ctx.fillText('CLASIFICACIÓN', boxX + 10, boxY + 16);
-
-        sorted.forEach((r, idx) => {
-          const y = boxY + 34 + idx * 18;
-          const isPlayer = r.id === playerId;
-          ctx.fillStyle = isPlayer ? '#ffd166' : '#e2e8f0';
-          ctx.font = (isPlayer ? 'bold ' : '') + '12px monospace';
-          ctx.fillText(`${idx + 1}º`, boxX + 10, y);
-
-          ctx.fillStyle = r.accent;
-          ctx.fillRect(boxX + 34, y - 9, 8, 8);
-
-          ctx.fillStyle = isPlayer ? '#ffd166' : '#f8fafc';
-          ctx.fillText(r.code, boxX + 48, y);
-
-          const lapDisplay = Math.min(r.lap, LAPS_TO_WIN);
-          const status = r.lap > LAPS_TO_WIN ? 'META' : `V${lapDisplay}/${LAPS_TO_WIN}`;
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillText(status, boxX + 102, y);
-          if (isPlayer) {
-            ctx.fillStyle = '#ffd166';
-            ctx.fillText('★', boxX + 154, y);
-          }
-        });
-        ctx.restore();
-      }
-
-      function resolveBarrierCollisions(r) {
-        const minDist = r.radius + 5;
-        for (const b of BARRIERS) {
-          const hit = distToSegment(r.x, r.y, b.x1, b.y1, b.x2, b.y2);
-          if (hit.dist < minDist) {
-            let nx = r.x - hit.cx, ny = r.y - hit.cy;
-            const len = Math.hypot(nx, ny) || 1;
-            nx /= len; ny /= len;
-            r.x += nx * (minDist - hit.dist);
-            r.y += ny * (minDist - hit.dist);
-            const vn = r.vx * nx + r.vy * ny;
-            if (vn < 0) {
-              r.vx = (r.vx - 1.55 * vn * nx) * 0.78;
-              r.vy = (r.vy - 1.55 * vn * ny) * 0.78;
-            }
-          }
+      function syncDrawer() {
+        const isOpen = drawer.open;
+        stateLabel.textContent = isOpen ? 'Abierto' : 'Cerrado';
+        if (isOpen && !frame.src) {
+          frame.src = frame.dataset.src;
         }
       }
 
-      function updatePhysics(dt) {
-        if (!finished) raceTime += dt;
-
-        for (const r of riders) {
-          const info = nearestTrackInfo(r.x, r.y);
-          const onPuddle = inPuddle(r.x, r.y);
-          const onSand = SAND_SEGMENTS.has(info.seg);
-          const onClimb = CLIMB_SEGMENTS.has(info.seg);
-          const onPlanks = inRect(r.x, r.y, PLANKS_ZONE);
-          const speed = Math.hypot(r.vx, r.vy);
-
-          let thrust = 265, drag = 0.982, turnRate = 3.5;
-          if (onSand) { thrust *= 0.82; drag = 0.968; }
-          if (onPlanks) { thrust *= 0.78; }
-          if (onClimb) { thrust *= (info.seg === 8 ? 0.82 : 1.14); }
-          if (onPuddle) { turnRate *= 0.62; drag = 0.992; }
-          if (info.dist > TRACK_HALF_WIDTH) { thrust *= 0.65; drag = 0.952; }
-
-          let throttle = 0, steer = 0;
-          if (r.id === playerId && !finished) {
-            throttle = 0.88;
-            if (keys.up) throttle = 1.18;
-            if (keys.down) { throttle = -0.85; if (onPuddle) drag = 0.95; }
-            if (keys.left) steer -= 1;
-            if (keys.right) steer += 1;
-            if (!keys.down && speed < 35) throttle = 1.25;
-          } else {
-            const target = WAYPOINTS[(info.seg + 2) % WAYPOINTS.length];
-            const desired = Math.atan2(target.y - r.y, target.x - r.x);
-            let diff = desired - r.angle;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            steer = Math.max(-1, Math.min(1, diff * 2.8));
-            if (speed < 35) { r.angle += diff * 0.25; throttle = 1.2; }
-            else { throttle = onPuddle ? 0.85 : 0.98; }
-          }
-
-          r.angle += steer * turnRate * dt;
-          r.vx = (r.vx + Math.cos(r.angle) * throttle * thrust * dt) * drag;
-          r.vy = (r.vy + Math.sin(r.angle) * throttle * thrust * dt) * drag;
-          r.x = Math.max(24, Math.min(W - 24, r.x + r.vx * dt));
-          r.y = Math.max(24, Math.min(H - 24, r.y + r.vy * dt));
-
-          resolveBarrierCollisions(r);
-
-          const prevSeg = r.seg;
-          r.seg = info.seg;
-          if (prevSeg >= WAYPOINTS.length - 3 && r.seg <= 1 && r.progress > WAYPOINTS.length * 0.6) {
-            r.lap += 1;
-            if (r.id === playerId && r.lap > LAPS_TO_WIN && !finished) {
-              finished = true;
-              if (!bestTime || raceTime < bestTime) {
-                bestTime = raceTime;
-                try { localStorage.setItem('klassiekers_cx_best', bestTime.toFixed(2)); } catch (_) {}
-              }
-              const rank = [...riders].sort((a, b) => b.progress - a.progress).findIndex(x => x.id === playerId) + 1;
-              document.getElementById('overlayTitle').textContent = rank === 1 ? '¡VICTORIA!' : `POSICIÓN ${rank}º`;
-              document.getElementById('overlayText').textContent = `${RIDERS_CFG[playerId].code} — Tiempo: ${raceTime.toFixed(2)}s`;
-              document.getElementById('overlay').classList.add('show');
-            }
-          }
-          r.progress = (r.lap - 1) * WAYPOINTS.length + r.seg + info.t;
-        }
-
-        for (let i = 0; i < riders.length; i++) {
-          for (let j = i + 1; j < riders.length; j++) {
-            const a = riders[i], b = riders[j];
-            const dx = b.x - a.x, dy = b.y - a.y;
-            const dist = Math.hypot(dx, dy) || 0.001;
-            const minDist = a.radius + b.radius;
-            if (dist < minDist) {
-              const nx = dx / dist, ny = dy / dist;
-              const overlap = (minDist - dist) * 0.5;
-              a.x -= nx * overlap; a.y -= ny * overlap;
-              b.x += nx * overlap; b.y += ny * overlap;
-              const sepVel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-              if (sepVel < 0) {
-                const impulse = -(1 + 0.88) * sepVel * 0.5;
-                a.vx -= impulse * nx; a.vy -= impulse * ny;
-                b.vx += impulse * nx; b.vy += impulse * ny;
-              }
-            }
-          }
-        }
-      }
-
-      function drawRider(r) {
-        ctx.save();
-        ctx.translate(r.x, r.y);
-        ctx.rotate(r.angle);
-        ctx.fillStyle = '#14181d';
-        ctx.fillRect(-22, -3, 10, 6);
-        ctx.fillRect(12, -3, 10, 6);
-        ctx.beginPath(); ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
-        ctx.fillStyle = r.ball; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0d1117'; ctx.stroke();
-
-        if (r.stripe === 'rainbow') {
-          ['#0055a4', '#e11d2a', '#111111', '#facc15', '#16a34a'].forEach((c, idx) => {
-            ctx.fillStyle = c; ctx.fillRect(-r.radius + 2, -5.5 + idx * 2.2, (r.radius - 2) * 2, 2);
-          });
-        } else if (r.stripe === 'pinarello') {
-          ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.moveTo(-8, -5); ctx.lineTo(8, 4); ctx.stroke();
-        } else {
-          ctx.fillStyle = '#14181d'; ctx.fillRect(-r.radius + 2, -3.5, (r.radius - 2) * 2, 7);
-        }
-
-        ctx.beginPath(); ctx.arc(2, 0, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = r.helmet; ctx.fill();
-        ctx.strokeStyle = r.rbHelmet ? '#e11d2a' : '#111'; ctx.lineWidth = 1.8; ctx.stroke();
-
-        if (r.id === playerId) {
-          ctx.beginPath(); ctx.arc(0, 0, r.radius + 5, 0, Math.PI * 2);
-          ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      function updateHud() {
-        const p = riders[playerId];
-        if (!p) return;
-        document.getElementById('hudLap').textContent = `VUELTA ${Math.min(p.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
-        document.getElementById('hudTime').textContent = raceTime.toFixed(2) + 's';
-        const pos = [...riders].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === playerId) + 1;
-        document.getElementById('hudPos').textContent = `${pos}º`;
-      }
-
-      let last = performance.now();
-      function loop(now) {
-        const dt = Math.min(0.033, (now - last) / 1000);
-        last = now;
-        updatePhysics(dt);
-        drawTrack();
-        riders.forEach(drawRider);
-        drawLeaderboard();
-        updateHud();
-        requestAnimationFrame(loop);
-      }
-
-      window.addEventListener('keydown', e => {
-        if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
-        if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
-        if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
-        if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+      drawer.addEventListener('toggle', syncDrawer);
+      openBtn.addEventListener('click', () => {
+        drawer.open = true;
+        syncDrawer();
+        drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
-      window.addEventListener('keyup', e => {
-        if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
-        if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
-        if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
-        if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
-      });
-
-      document.querySelectorAll('.t-btn').forEach(btn => {
-        const k = btn.dataset.key;
-        const on = e => { e.preventDefault(); keys[k] = true; };
-        const off = e => { e.preventDefault(); keys[k] = false; };
-        btn.addEventListener('pointerdown', on);
-        btn.addEventListener('pointerup', off);
-        btn.addEventListener('pointercancel', off);
-        btn.addEventListener('pointerleave', off);
-      });
-
-      document.querySelectorAll('.rider-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.rider-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          playerId = Number(btn.dataset.id);
-          resetRace();
-        });
-      });
-
-      document.getElementById('restartBtn').addEventListener('click', resetRace);
-      document.getElementById('playAgainBtn').addEventListener('click', resetRace);
-
-      resetRace();
-      requestAnimationFrame(loop);
     })();
   </script>
 </body>
