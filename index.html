@@ -5,6 +5,72 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KLASSIEKERS — Noticias diarias de ciclismo</title>
   <link rel="stylesheet" href="./style.css?v=12" />
+  <style>
+    .game-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #ffd166;
+      color: #0c1116;
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .game-drawer {
+      margin: 0 0 18px 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      background: #0c1116;
+      overflow: hidden;
+    }
+    .game-drawer summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #f3f6f9;
+      font-weight: 700;
+      font-size: 14px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .game-drawer summary::-webkit-details-marker { display: none; }
+    .game-drawer-meta {
+      font-size: 12px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+    .game-frame-wrap {
+      padding: 10px;
+    }
+    .game-frame-wrap iframe {
+      width: 100%;
+      height: min(72vh, 600px);
+      min-height: 420px;
+      border: 0;
+      border-radius: 10px;
+      display: block;
+      background: #070a0d;
+    }
+    .game-actions-bar {
+      display: flex;
+      justify-content: flex-end;
+      padding: 0 12px 12px;
+    }
+    .game-actions-bar a {
+      color: #ffd166;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+  </style>
 </head>
 <body>
   <div class="container">
@@ -23,6 +89,7 @@
         <div class="search-box">
           <input type="text" id="searchInput" placeholder="Buscar corredor, equipo o tema..." />
         </div>
+        <button type="button" class="game-toggle-btn" id="openGameDrawerBtn">🏁 Juego CX</button>
         <button class="saved-btn" id="toggleSaved">&#9733; <span id="savedCount">0</span></button>
 
         <div class="sponsors-marquee">
@@ -57,6 +124,24 @@
       <div class="updated-text" id="updatedText"></div>
     </div>
 
+    <details class="game-drawer" id="cxGameDrawer">
+      <summary>
+        <span>🏁 KLASSIEKERS CX — Circuito retro (3 bolas, Namur y charcos)</span>
+        <span class="game-drawer-meta">Pulsa para abrir / cerrar</span>
+      </summary>
+      <div class="game-frame-wrap">
+        <iframe
+          id="cxGameFrame"
+          data-src="./cx-game.html"
+          title="Juego de ciclocross KLASSIEKERS"
+          loading="lazy"
+        ></iframe>
+      </div>
+      <div class="game-actions-bar">
+        <a href="./cx-game.html" target="_blank" rel="noopener noreferrer">Abrir a pantalla completa ↗</a>
+      </div>
+    </details>
+
     <main class="grid" id="newsGrid"></main>
   </div>
 
@@ -76,6 +161,29 @@
     </div>
   </div>
 
+  <script>
+    (function () {
+      const drawer = document.getElementById('cxGameDrawer');
+      const frame = document.getElementById('cxGameFrame');
+      const openBtn = document.getElementById('openGameDrawerBtn');
+
+      function ensureFrameLoaded() {
+        if (frame && !frame.getAttribute('src') && frame.dataset.src) {
+          frame.setAttribute('src', frame.dataset.src);
+        }
+      }
+
+      drawer.addEventListener('toggle', () => {
+        if (drawer.open) ensureFrameLoaded();
+      });
+
+      openBtn.addEventListener('click', () => {
+        drawer.open = true;
+        ensureFrameLoaded();
+        drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    })();
+  </script>
   <script src="./app.js"></script>
 </body>
 </html>
