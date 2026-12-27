@@ -6,20 +6,24 @@
   <title>KLASSIEKERS — Noticias diarias de ciclismo</title>
   <link rel="stylesheet" href="./style.css?v=12" />
   <style>
-    .top-actions {
-      width: 100%;
+    .search-group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      margin-bottom: 6px;
+    }
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .top-action-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 6px 12px;
-      border-radius: 8px;
+      padding: 8px 14px;
+      border-radius: 12px;
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.04em;
@@ -27,14 +31,19 @@
       cursor: pointer;
       border: 1px solid #2f4054;
       background: #141c24;
-      color: #f1f5f9;
+      color: #f8fafc;
+      white-space: nowrap;
+      line-height: 1;
     }
     .top-action-btn.play {
       background: #ffd166;
       color: #0f141a;
       border-color: #ffd166;
     }
-    .top-action-btn:hover { filter: brightness(1.08); }
+    .top-action-btn:hover { filter: brightness(1.07); }
+    .sponsors-marquee {
+      flex-basis: 100%;
+    }
     .cx-drawer {
       margin: 12px 0 18px;
       background: #141c24;
@@ -86,7 +95,6 @@
           <input type="text" id="searchInput" placeholder="Buscar corredor, equipo o tema..." />
         </div>
         <button class="saved-btn" id="toggleSaved">&#9733; <span id="savedCount">0</span></button>
-
         <div class="top-actions" aria-label="Accesos rápidos">
           <button type="button" class="top-action-btn play" id="playGameBtn">PLAY GAME</button>
           <a class="top-action-btn" href="./cx-game.html" id="namurCxLink">NAMURCX</a>
