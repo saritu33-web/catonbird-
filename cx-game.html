@@ -120,35 +120,35 @@
     ];
 
     // Barreras rojas/blancas siguiendo el trazado marcado en la captura
-    const BARRIERS = [
-      // Recta inferior y meta
-      { x1: 280, y1: 520, x2: 535, y2: 520 },
-      { x1: 585, y1: 520, x2: 830, y2: 520 },
-      { x1: 315, y1: 424, x2: 535, y2: 424 },
-      { x1: 585, y1: 424, x2: 795, y2: 424 },
+       const BARRIERS = [
+      // Recta inferior (exterior y borde interior de meta)
+      { x1: 277, y1: 520, x2: 535, y2: 520 },
+      { x1: 583, y1: 520, x2: 833, y2: 520 },
+      { x1: 312, y1: 422, x2: 538, y2: 422 },
+      { x1: 583, y1: 422, x2: 792, y2: 422 },
 
-      // Curva izquierda y zona de arena
-      { x1: 56,  y1: 300, x2: 82,  y2: 472 },
-      { x1: 90, y1: 100, x2:110, y2:200 },
-      { x1: 215, y1: 36,  x2: 365, y2: 36  },
-      { x1: 145, y1: 285, x2: 245, y2: 285 },
-      { x1: 152, y1: 335, x2: 210, y2: 418 },
+      // Lateral izquierdo y curva de arena (conservando tu tramo ajustado)
+      { x1: 55,  y1: 293, x2: 82,  y2: 474 },
+      { x1: 90,  y1: 100, x2: 110, y2: 200 },
+      { x1: 212, y1: 26,  x2: 367, y2: 26  },
+      { x1: 142, y1: 280, x2: 246, y2: 280 },
+      { x1: 149, y1: 329, x2: 211, y2: 419 },
 
       // Subida y cresta de Namur
-      { x1: 485, y1: 96,  x2: 635, y2: 52  },
-      { x1: 655, y1: 52,  x2: 825, y2: 64  },
-      { x1: 865, y1: 98,  x2: 926, y2: 215 },
+      { x1: 482, y1: 88,  x2: 638, y2: 41  },
+      { x1: 653, y1: 42,  x2: 742, y2: 48  },
+      { x1: 867, y1: 94,  x2: 928, y2: 211 },
 
-      // Chicanes interiores y zona de tablones
-      { x1: 565, y1: 186, x2: 718, y2: 204 },
-      { x1: 726, y1: 212, x2: 734, y2: 284 },
-      { x1: 585, y1: 256, x2: 712, y2: 274 },
-      { x1: 345, y1: 398, x2: 495, y2: 338 },
-      { x1: 585, y1: 338, x2: 785, y2: 348 },
+      // Chicanes interiores y tablones
+      { x1: 562, y1: 179, x2: 721, y2: 197 },
+      { x1: 727, y1: 203, x2: 737, y2: 279 },
+      { x1: 582, y1: 250, x2: 716, y2: 269 },
+      { x1: 342, y1: 397, x2: 492, y2: 335 },
+      { x1: 582, y1: 334, x2: 788, y2: 345 },
 
       // Exterior derecho
-      { x1: 926, y1: 225, x2: 912, y2: 355 },
-      { x1: 825, y1: 392, x2: 902, y2: 418 }
+      { x1: 928, y1: 216, x2: 913, y2: 355 },
+      { x1: 823, y1: 389, x2: 906, y2: 417 }
     ];
 
     const TRACK_HALF_WIDTH = 44;
