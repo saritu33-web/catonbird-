@@ -41,3 +41,17 @@ header > * { position:relative; z-index:1; }
 .modal-actions { display:flex; justify-content:space-between; align-items:center; }
 .ext-link { background:var(--teal); color:#fff; text-decoration:none; padding:10px 18px; border-radius:10px; font-weight:600; font-size:.9rem; }
 .empty-state { grid-column:1/-1; text-align:center; padding:50px 20px; color:var(--muted); background:#fff; border-radius:16px; border:1px dashed var(--border); }
+
+@media (max-width: 768px) {
+  .container { padding:12px 14px 40px; }
+  header { padding:12px 14px; gap:10px; border-radius:12px; }
+  .logo { width:36px; height:36px; }
+  .brand-title { font-size:1.1rem; }
+  .brand-sub { font-size:0.76rem; }
+  .search-group { width:100%; flex-wrap:nowrap !important; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; gap:8px; padding-bottom:2px; }
+  .search-group::-webkit-scrollbar { display:none; }
+  .search-box { flex:0 0 auto; }
+  .search-box input { width:170px; padding:7px 12px; font-size:0.84rem; }
+  .saved-btn { flex:0 0 auto; padding:7px 10px; font-size:0.84rem; }
+  .search-group img { flex:0 0 auto; height:28px !important; }
+}
