@@ -127,7 +127,7 @@
       </summary>
       <div class="drawer-body">
         <div class="frame-wrap">
-          <iframe id="cxFrame" data-src="./cx-game.html" title="KLASSIEKERS CX" loading="lazy"></iframe>
+          <iframe id="cxFrame" data-src="./cx-game.html" title="KLASSIEKERS CX"></iframe>
         </div>
       </div>
     </details>
@@ -148,8 +148,8 @@
       function syncDrawer() {
         const isOpen = drawer.open;
         stateLabel.textContent = isOpen ? 'Abierto' : 'Cerrado';
-        if (isOpen && !frame.src) {
-          frame.src = frame.dataset.src;
+        if (isOpen && !frame.getAttribute('src')) {
+          frame.setAttribute('src', frame.dataset.src);
         }
       }
 
