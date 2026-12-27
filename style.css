@@ -67,13 +67,13 @@ header > * { position:relative; z-index:1; }
 
 .game-btn {
   flex:0 0 auto;
-  padding:9px 14px;
+  padding:8px 11px;
   border-radius:12px;
   border:1px solid var(--teal);
   background:var(--teal);
   color:#fff;
   font-weight:700;
-  font-size:.88rem;
+  font-size:.82rem;
   text-decoration:none;
   white-space:nowrap;
   display:inline-flex;
