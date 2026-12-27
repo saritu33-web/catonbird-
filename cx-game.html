@@ -196,4 +196,72 @@
 
       function traceTrackPath() {
         ctx.beginPath();
-        WAYPOINTS.forEach((p, i) => i
+        WAYPOINTS.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.closePath();
+      }
+
+      function drawBarriers() {
+        ctx.save();
+        ctx.lineCap = 'round';
+        BARRIERS.forEach(b => {
+          ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+          ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1 + 3); ctx.lineTo(b.x2, b.y2 + 3); ctx.stroke();
+
+          ctx.strokeStyle = '#e5e7eb';
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 6;
+          ctx.setLineDash([12, 12]);
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+          ctx.setLineDash([]);
+        });
+        ctx.restore();
+      }
+
+      function drawTrack() {
+        ctx.fillStyle = '#2d5a27';
+        ctx.fillRect(0, 0, W, H);
+
+        for (let i = 0; i < 420; i++) {
+          const gx = (i * 73) % W;
+          const gy = (i * 137) % H;
+          ctx.fillStyle = i % 2 === 0 ? '#366b2f' : '#244b20';
+          ctx.fillRect(gx, gy, 4, 3);
+        }
+
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        traceTrackPath();
+        ctx.strokeStyle = '#1b3318';
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 16;
+        ctx.stroke();
+
+        traceTrackPath();
+        ctx.strokeStyle = '#7c6244';
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2;
+        ctx.stroke();
+
+        for (let i = 0; i < WAYPOINTS.length; i++) {
+          const a = WAYPOINTS[i], b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
+          if (SAND_SEGMENTS.has(i)) {
+            ctx.strokeStyle = '#d9b36c';
+            ctx.lineWidth = TRACK_HALF_WIDTH * 1.85;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+          if (CLIMB_SEGMENTS.has(i)) {
+            ctx.strokeStyle = '#5c4b3b';
+            ctx.lineWidth = TRACK_HALF_WIDTH * 1.65;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = '#8b5a2b';
+        ctx.fillRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
+        ctx.strokeStyle = '#3e2712';
+        ctx.lineWidth = 2;
+        for (let px = PLANKS_ZONE.x; px < PLANKS_ZONE.x + PLANKS_ZONE.w
