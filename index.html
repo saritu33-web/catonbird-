@@ -39,6 +39,16 @@
       background: #ffd166;
       color: #0f141a;
       border-color: #ffd166;
+      gap: 7px;
+      padding: 4px 12px 4px 6px;
+    }
+    .btn-logo {
+      width: 26px;
+      height: 26px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 1px solid rgba(15, 20, 26, 0.25);
+      display: block;
     }
     .top-action-btn:hover { filter: brightness(1.07); }
     .sponsors-marquee {
@@ -96,7 +106,10 @@
         </div>
         <button class="saved-btn" id="toggleSaved">&#9733; <span id="savedCount">0</span></button>
         <div class="top-actions" aria-label="Accesos rápidos">
-          <button type="button" class="top-action-btn play" id="playGameBtn">PLAY GAME</button>
+          <button type="button" class="top-action-btn play" id="playGameBtn">
+            <img src="./cxnamur.jpg" alt="" class="btn-logo" />
+            <span>PLAY GAME</span>
+          </button>
           <a class="top-action-btn" href="./cx-game.html" id="namurCxLink">NAMURCX</a>
         </div>
 
