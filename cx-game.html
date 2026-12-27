@@ -28,6 +28,7 @@
     .btn {
       border: 1px solid #394b5e; background: #23303d; color: #fff;
       padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center;
     }
     .stage {
       position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
@@ -55,6 +56,7 @@
   <div class="wrap">
     <div class="topbar">
       <div class="hud-group">
+        <a class="btn" href="./index.html" target="_top">← Noticias</a>
         <span class="tag" id="hudLap">VUELTA 1/3</span>
         <span id="hudTime">00.00s</span>
         <span id="hudPos">1º</span>
@@ -115,6 +117,38 @@
       { x: 855, y: 395 },
       { x: 855, y: 472 },
       { x: 690, y: 472 }
+    ];
+
+    // Barreras rojas/blancas siguiendo el trazado marcado en la captura
+    const BARRIERS = [
+      // Recta inferior y meta
+      { x1: 280, y1: 520, x2: 535, y2: 520 },
+      { x1: 585, y1: 520, x2: 830, y2: 520 },
+      { x1: 315, y1: 424, x2: 535, y2: 424 },
+      { x1: 585, y1: 424, x2: 795, y2: 424 },
+
+      // Curva izquierda y zona de arena
+      { x1: 56,  y1: 300, x2: 82,  y2: 472 },
+      { x1: 122, y1: 145, x2: 195, y2: 42  },
+      { x1: 215, y1: 36,  x2: 365, y2: 36  },
+      { x1: 145, y1: 285, x2: 245, y2: 285 },
+      { x1: 152, y1: 335, x2: 210, y2: 418 },
+
+      // Subida y cresta de Namur
+      { x1: 485, y1: 96,  x2: 635, y2: 52  },
+      { x1: 655, y1: 52,  x2: 825, y2: 64  },
+      { x1: 865, y1: 98,  x2: 926, y2: 215 },
+
+      // Chicanes interiores y zona de tablones
+      { x1: 565, y1: 186, x2: 718, y2: 204 },
+      { x1: 726, y1: 212, x2: 734, y2: 284 },
+      { x1: 585, y1: 256, x2: 712, y2: 274 },
+      { x1: 345, y1: 398, x2: 495, y2: 338 },
+      { x1: 585, y1: 338, x2: 785, y2: 348 },
+
+      // Exterior derecho
+      { x1: 926, y1: 225, x2: 912, y2: 355 },
+      { x1: 825, y1: 392, x2: 902, y2: 418 }
     ];
 
     const TRACK_HALF_WIDTH = 44;
@@ -182,7 +216,7 @@
         x: a.x + idx * 14,
         y: a.y - 20 + idx * 20,
         vx: 0, vy: 0, angle: baseAngle, radius: 12,
-        lap: 1, seg: 0, progress: 0
+        lap: 1, seg: 0, progress: 0, finishedAt: null
       }));
       updateBestHud();
     }
@@ -191,6 +225,27 @@
       ctx.beginPath();
       WAYPOINTS.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
       ctx.closePath();
+    }
+
+    function drawBarriers() {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const b of BARRIERS) {
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.lineWidth = 11;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1 + 3); ctx.lineTo(b.x2, b.y2 + 3); ctx.stroke();
+
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 7;
+        ctx.setLineDash([12, 12]);
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
     }
 
     function drawTrack() {
@@ -264,7 +319,29 @@
         ctx.fillStyle = (i % 2 === 0) ? '#fff' : '#111';
         ctx.fillRect(m.x - 5, m.y + i * 11 - 5, 10, 11);
       }
+
+      drawBarriers();
       ctx.restore();
+    }
+
+    function resolveBarrierCollisions(r) {
+      for (const b of BARRIERS) {
+        const hit = distToSegment(r.x, r.y, b.x1, b.y1, b.x2, b.y2);
+        const minDist = r.radius + 4;
+        if (hit.dist < minDist) {
+          const nx = (r.x - hit.cx) / (hit.dist || 1);
+          const ny = (r.y - hit.cy) / (hit.dist || 1);
+          r.x = hit.cx + nx * minDist;
+          r.y = hit.cy + ny * minDist;
+          const dot = r.vx * nx + r.vy * ny;
+          if (dot < 0) {
+            r.vx -= 1.45 * dot * nx;
+            r.vy -= 1.45 * dot * ny;
+          }
+        }
+      }
+      r.x = Math.max(24, Math.min(W - 24, r.x));
+      r.y = Math.max(24, Math.min(H - 24, r.y));
     }
 
     function updatePhysics(dt) {
@@ -287,12 +364,11 @@
 
         let throttle = 0, steer = 0;
         if (r.id === playerId && !finished) {
-          // Autogás activado: corre solo; tú giras y frenas (EXTRA/W/Arriba = impulso opcional)
           throttle = 0.88;
           if (keys.up) throttle = 1.18;
           if (keys.down) {
             throttle = -0.85;
-            if (onPuddle) drag = 0.95; // ayuda a cortar el derrape en charcos
+            if (onPuddle) drag = 0.95;
           }
           if (keys.left) steer -= 1;
           if (keys.right) steer += 1;
@@ -315,13 +391,17 @@
         r.angle += steer * turnRate * dt;
         r.vx = (r.vx + Math.cos(r.angle) * throttle * thrust * dt) * drag;
         r.vy = (r.vy + Math.sin(r.angle) * throttle * thrust * dt) * drag;
-        r.x = Math.max(24, Math.min(W - 24, r.x + r.vx * dt));
-        r.y = Math.max(24, Math.min(H - 24, r.y + r.vy * dt));
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+        resolveBarrierCollisions(r);
 
         const prevSeg = r.seg;
         r.seg = info.seg;
         if (prevSeg >= WAYPOINTS.length - 3 && r.seg <= 1 && r.progress > WAYPOINTS.length * 0.6) {
           r.lap += 1;
+          if (r.lap > LAPS_TO_WIN && r.finishedAt === null) {
+            r.finishedAt = raceTime;
+          }
           if (r.id === playerId && r.lap > LAPS_TO_WIN && !finished) {
             finished = true;
             if (!bestTime || raceTime < bestTime) {
@@ -391,6 +471,51 @@
       ctx.restore();
     }
 
+    function drawLeaderboard() {
+      const sorted = [...riders].sort((a, b) => {
+        if (a.finishedAt !== null && b.finishedAt !== null) return a.finishedAt - b.finishedAt;
+        if (a.finishedAt !== null) return -1;
+        if (b.finishedAt !== null) return 1;
+        return b.progress - a.progress;
+      });
+
+      const boxW = 196, boxH = 88, x = W - boxW - 14, y = 14;
+      ctx.save();
+      ctx.fillStyle = 'rgba(12, 17, 22, 0.84)';
+      ctx.fillRect(x, y, boxW, boxH);
+      ctx.strokeStyle = '#394b5e';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, boxW, boxH);
+
+      ctx.font = 'bold 11px monospace';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('CLASIFICACIÓN CX', x + 10, y + 16);
+
+      sorted.forEach((r, idx) => {
+        const rowY = y + 34 + idx * 18;
+        const isMe = r.id === playerId;
+        if (isMe) {
+          ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
+          ctx.fillRect(x + 6, rowY - 12, boxW - 12, 16);
+        }
+        ctx.fillStyle = r.ball;
+        ctx.beginPath(); ctx.arc(x + 34, rowY - 4, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 1; ctx.stroke();
+
+        ctx.fillStyle = isMe ? '#ffd166' : '#f3f6f9';
+        ctx.font = isMe ? 'bold 12px monospace' : '12px monospace';
+        ctx.fillText(`${idx + 1}º`, x + 12, rowY);
+        ctx.fillText(r.name, x + 46, rowY);
+
+        const status = r.finishedAt !== null
+          ? `${r.finishedAt.toFixed(1)}s`
+          : `V${Math.min(r.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(status, x + boxW - 52, rowY);
+      });
+      ctx.restore();
+    }
+
     function updateHud() {
       const p = riders[playerId];
       if (!p) return;
@@ -407,6 +532,7 @@
       updatePhysics(dt);
       drawTrack();
       riders.forEach(drawRider);
+      drawLeaderboard();
       updateHud();
       requestAnimationFrame(loop);
     }
