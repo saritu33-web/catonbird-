@@ -134,6 +134,25 @@
         { x: 690, y: 472 }
       ];
 
+      // Vallas antiatatajos basadas en los trazos de la captura
+      const BARRIERS = [
+        // Recta inferior (evita cortar por el césped sur)
+        { x1: 215, y1: 515, x2: 865, y2: 522 },
+        { x1: 310, y1: 422, x2: 825, y2: 422 },
+        // Lateral izquierdo / entrada arena
+        { x1: 62,  y1: 270, x2: 85,  y2: 485 },
+        { x1: 142, y1: 265, x2: 245, y2: 265 },
+        // Interior chicane arena
+        { x1: 268, y1: 195, x2: 342, y2: 265 },
+        { x1: 252, y1: 365, x2: 325, y2: 288 },
+        // Interior chicane derecha / entrada tablones
+        { x1: 562, y1: 378, x2: 632, y2: 265 },
+        { x1: 668, y1: 382, x2: 830, y2: 385 },
+        // Curva derecha exterior
+        { x1: 838, y1: 358, x2: 892, y2: 395 },
+        { x1: 892, y1: 395, x2: 892, y2: 478 }
+      ];
+
       const TRACK_HALF_WIDTH = 44;
       const LAPS_TO_WIN = 3;
 
@@ -214,6 +233,26 @@
         ctx.closePath();
       }
 
+      function drawBarriers() {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const b of BARRIERS) {
+          // Base oscura
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2);
+          ctx.strokeStyle = '#11161c'; ctx.lineWidth = 10; ctx.stroke();
+
+          // Cinta/valla naranja de ciclocross
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2);
+          ctx.strokeStyle = '#ff6b00'; ctx.lineWidth = 5; ctx.stroke();
+
+          // Postes en extremos
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(b.x1 - 3, b.y1 - 3, 6, 6);
+          ctx.fillRect(b.x2 - 3, b.y2 - 3, 6, 6);
+        }
+        ctx.restore();
+      }
+
       function drawTrack() {
         ctx.fillStyle = '#3b7a1e';
         ctx.fillRect(0, 0, W, H);
@@ -286,6 +325,33 @@
           ctx.fillRect(m.x - 5, m.y + i * 11 - 5, 10, 11);
         }
         ctx.restore();
+
+        drawBarriers();
+      }
+
+      function resolveBarrierCollisions(r) {
+        const minDist = r.radius + 5;
+        for (const b of BARRIERS) {
+          const hit = distToSegment(r.x, r.y, b.x1, b.y1, b.x2, b.y2);
+          if (hit.dist < minDist) {
+            let nx = r.x - hit.cx;
+            let ny = r.y - hit.cy;
+            const len = Math.hypot(nx, ny) || 1;
+            nx /= len; ny /= len;
+
+            const push = minDist - hit.dist;
+            r.x += nx * push;
+            r.y += ny * push;
+
+            const vn = r.vx * nx + r.vy * ny;
+            if (vn < 0) {
+              r.vx -= 1.55 * vn * nx;
+              r.vy -= 1.55 * vn * ny;
+              r.vx *= 0.78;
+              r.vy *= 0.78;
+            }
+          }
+        }
       }
 
       function updatePhysics(dt) {
@@ -337,6 +403,8 @@
           r.vy = (r.vy + Math.sin(r.angle) * throttle * thrust * dt) * drag;
           r.x = Math.max(24, Math.min(W - 24, r.x + r.vx * dt));
           r.y = Math.max(24, Math.min(H - 24, r.y + r.vy * dt));
+
+          resolveBarrierCollisions(r);
 
           const prevSeg = r.seg;
           r.seg = info.seg;
