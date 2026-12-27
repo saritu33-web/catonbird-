@@ -28,6 +28,7 @@
     .btn {
       border: 1px solid #394b5e; background: #23303d; color: #fff;
       padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
     }
     .btn.gold { background: #ffd166; color: #0c1116; border-color: #ffd166; }
     .stage {
@@ -67,6 +68,7 @@
   <div class="wrap">
     <div class="topbar">
       <div class="hud-group">
+        <a class="btn" href="./index.html" target="_top">← Noticias</a>
         <span class="tag" id="hudLap">VUELTA 1/3</span>
         <span id="hudTime">00.00s</span>
         <span id="hudPos">1º</span>
@@ -171,7 +173,7 @@
         active: false,
         timer: 0,
         originX: W * 0.5,
-        originY: H * 0.84,
+        originY: H * 0.86,
         accent: '#ffd166',
         cork: { x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0 },
         particles: []
@@ -264,7 +266,6 @@
         const bx = champagne.originX;
         const by = champagne.originY;
 
-        // Botella grande y visible en el centro inferior
         fxCtx.save();
         fxCtx.translate(bx, by);
         fxCtx.rotate(-0.32);
@@ -279,7 +280,6 @@
         fxCtx.fillRect(-9, -68, 18, 8);
         fxCtx.restore();
 
-        // Corcho
         const c = champagne.cork;
         fxCtx.save();
         fxCtx.translate(c.x, c.y);
@@ -288,7 +288,6 @@
         fxCtx.fillRect(-7, -9, 14, 18);
         fxCtx.restore();
 
-        // Espuma y confeti
         for (const p of champagne.particles) {
           fxCtx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
           fxCtx.fillStyle = p.color;
@@ -511,4 +510,117 @@
               }
               const rank = [...riders].sort((a, b) => b.progress - a.progress).findIndex(x => x.id === playerId) + 1;
               triggerChampagne(r.accent);
-              document.getElementById('overlayTitle').textContent = rank === 1 ? '🍾 ¡VICT
+              document.getElementById('overlayTitle').textContent = rank === 1 ? '🍾 ¡VICTORIA!' : `POSICIÓN ${rank}º`;
+              document.getElementById('overlayText').textContent = `${RIDERS_CFG[playerId].code} — Tiempo: ${raceTime.toFixed(2)}s`;
+              document.getElementById('overlay').classList.add('show');
+            }
+          }
+          r.progress = (r.lap - 1) * WAYPOINTS.length + r.seg + info.t;
+        }
+
+        for (let i = 0; i < riders.length; i++) {
+          for (let j = i + 1; j < riders.length; j++) {
+            const a = riders[i], b = riders[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const minDist = a.radius + b.radius;
+            if (dist < minDist) {
+              const nx = dx / dist, ny = dy / dist, overlap = (minDist - dist) * 0.5;
+              a.x -= nx * overlap; a.y -= ny * overlap; b.x += nx * overlap; b.y += ny * overlap;
+              const sepVel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+              if (sepVel < 0) {
+                const impulse = -(1 + 0.88) * sepVel * 0.5;
+                a.vx -= impulse * nx; a.vy -= impulse * ny; b.vx += impulse * nx; b.vy += impulse * ny;
+              }
+            }
+          }
+        }
+      }
+
+      function drawRider(r) {
+        ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.angle);
+        ctx.fillStyle = '#14181d'; ctx.fillRect(-22, -3, 10, 6); ctx.fillRect(12, -3, 10, 6);
+        ctx.beginPath(); ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
+        ctx.fillStyle = r.ball; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0d1117'; ctx.stroke();
+        if (r.stripe === 'rainbow') {
+          ['#0055a4', '#e11d2a', '#111111', '#facc15', '#16a34a'].forEach((c, idx) => {
+            ctx.fillStyle = c; ctx.fillRect(-r.radius + 2, -5.5 + idx * 2.2, (r.radius - 2) * 2, 2);
+          });
+        } else if (r.stripe === 'pinarello') {
+          ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-8, -5); ctx.lineTo(8, 4); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#14181d'; ctx.fillRect(-r.radius + 2, -3.5, (r.radius - 2) * 2, 7);
+        }
+        ctx.beginPath(); ctx.arc(2, 0, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = r.helmet; ctx.fill(); ctx.strokeStyle = r.rbHelmet ? '#e11d2a' : '#111'; ctx.lineWidth = 1.8; ctx.stroke();
+        if (r.id === playerId) {
+          ctx.beginPath(); ctx.arc(0, 0, r.radius + 5, 0, Math.PI * 2); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function updateHud() {
+        const p = riders[playerId];
+        if (!p) return;
+        document.getElementById('hudLap').textContent = `VUELTA ${Math.min(p.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
+        document.getElementById('hudTime').textContent = raceTime.toFixed(2) + 's';
+        const pos = [...riders].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === playerId) + 1;
+        document.getElementById('hudPos').textContent = `${pos}º`;
+      }
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.033, (now - last) / 1000);
+        last = now;
+        updatePhysics(dt);
+        updateChampagne(dt);
+        drawTrack();
+        riders.forEach(drawRider);
+        drawLeaderboard();
+        drawChampagne();
+        updateHud();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('keydown', e => {
+        if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
+        if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+      });
+      window.addEventListener('keyup', e => {
+        if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
+        if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+      });
+
+      document.querySelectorAll('.t-btn').forEach(btn => {
+        const k = btn.dataset.key;
+        const on = e => { e.preventDefault(); keys[k] = true; };
+        const off = e => { e.preventDefault(); keys[k] = false; };
+        btn.addEventListener('pointerdown', on);
+        btn.addEventListener('pointerup', off);
+        btn.addEventListener('pointercancel', off);
+        btn.addEventListener('pointerleave', off);
+      });
+
+      document.querySelectorAll('.rider-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.rider-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          playerId = Number(btn.dataset.id);
+          resetRace();
+        });
+      });
+
+      document.getElementById('restartBtn').addEventListener('click', resetRace);
+      document.getElementById('playAgainBtn').addEventListener('click', resetRace);
+      document.getElementById('champagneBtn').addEventListener('click', () => triggerChampagne(RIDERS_CFG[playerId].accent));
+
+      resetRace();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
