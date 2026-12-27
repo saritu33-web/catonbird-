@@ -98,7 +98,6 @@
         <div class="top-actions" aria-label="Accesos rápidos">
           <button type="button" class="top-action-btn play" id="playGameBtn">PLAY GAME</button>
           <a class="top-action-btn" href="./cx-game.html" id="namurCxLink">NAMURCX</a>
-          <button type="button" class="top-action-btn" id="contactBtn">CONTACT</button>
         </div>
 
         <div class="sponsors-marquee">
@@ -168,15 +167,6 @@
       const frame = document.getElementById('cxFrame');
       const stateText = document.getElementById('cxDrawerState');
       const playGameBtn = document.getElementById('playGameBtn');
-      const contactBtn = document.getElementById('contactBtn');
-
-      const backdrop = document.getElementById('modalBackdrop');
-      const modalCountry = document.getElementById('modalCountry');
-      const modalCategory = document.getElementById('modalCategory');
-      const modalTitle = document.getElementById('modalTitle');
-      const modalBody = document.getElementById('modalBody');
-      const modalSource = document.getElementById('modalSource');
-      const modalLink = document.getElementById('modalLink');
 
       function syncDrawer() {
         stateText.textContent = drawer.open ? 'Cerrar' : 'Abrir';
@@ -191,19 +181,6 @@
         drawer.open = true;
         syncDrawer();
         drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-
-      contactBtn.addEventListener('click', () => {
-        if (!backdrop || !modalTitle || !modalBody) return;
-        modalCountry.textContent = 'KLASSIEKERS';
-        modalCategory.textContent = 'CONTACTO';
-        modalTitle.textContent = 'Redacción y colaboraciones';
-        modalBody.textContent = 'Envía propuestas, correcciones o patrocinios para KLASSIEKERS desde tu canal habitual o repositorio.';
-        modalSource.textContent = 'catonbird.com';
-        modalLink.href = './index.html';
-        modalLink.textContent = 'Volver a portada';
-        backdrop.classList.add('open');
-        backdrop.style.display = 'flex';
       });
     })();
   </script>
