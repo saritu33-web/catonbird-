@@ -10,47 +10,45 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
-    .top-actions {
+    .play-banner-btn {
       display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      align-items: stretch;
+      height: 68px;
+      padding: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 20, 26, 0.16);
+      background: #ffd466;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      text-decoration: none;
     }
-    .top-action-btn {
-      display: inline-flex;
+    .play-banner-btn:hover {
+      filter: brightness(1.04);
+    }
+    .play-banner-logo {
+      width: 78px;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #f4f1ea;
+    }
+    .play-banner-label {
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px 14px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      text-decoration: none;
-      cursor: pointer;
-      border: 1px solid #2f4054;
-      background: #141c24;
-      color: #f8fafc;
+      padding: 0 18px;
+      background: linear-gradient(180deg, #ffdf85 0%, #f5c344 100%);
+      color: #11161c;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
       white-space: nowrap;
       line-height: 1;
     }
-    .top-action-btn.play {
-      background: #ffd166;
-      color: #0f141a;
-      border-color: #ffd166;
-      gap: 7px;
-      padding: 4px 12px 4px 6px;
-    }
-    .btn-logo {
-      width: 26px;
-      height: 26px;
-      object-fit: cover;
-      border-radius: 7px;
-      border: 1px solid rgba(15, 20, 26, 0.25);
-      display: block;
-    }
-    .top-action-btn:hover { filter: brightness(1.07); }
     .sponsors-marquee {
       flex-basis: 100%;
     }
@@ -85,6 +83,11 @@
       border: 0;
       display: block;
     }
+    @media (max-width: 760px) {
+      .play-banner-btn { height: 52px; }
+      .play-banner-logo { width: 58px; }
+      .play-banner-label { font-size: 15px; padding: 0 12px; }
+    }
   </style>
 </head>
 <body>
@@ -105,13 +108,11 @@
           <input type="text" id="searchInput" placeholder="Buscar corredor, equipo o tema..." />
         </div>
         <button class="saved-btn" id="toggleSaved">&#9733; <span id="savedCount">0</span></button>
-        <div class="top-actions" aria-label="Accesos rápidos">
-          <button type="button" class="top-action-btn play" id="playGameBtn">
-            <img src="./cxnamur.jpg" alt="" class="btn-logo" />
-            <span>PLAY GAME</span>
-          </button>
-          <a class="top-action-btn" href="./cx-game.html" id="namurCxLink">NAMURCX</a>
-        </div>
+
+        <button type="button" class="play-banner-btn" id="playGameBtn" aria-label="Jugar a NAMURCX">
+          <img src="./cxnamur.jpg" alt="CXNAMUR" class="play-banner-logo" />
+          <span class="play-banner-label">PLAY GAME</span>
+        </button>
 
         <div class="sponsors-marquee">
           <div class="sponsors-track">
@@ -131,4 +132,72 @@
             <img src="./shimano.jpg" alt="" aria-hidden="true" />
             <img src="./ROTOR.jpg" alt="" aria-hidden="true" />
             <img src="./quaremont.jpg" alt="" aria-hidden="true" />
-            <img src="./badkamers.jpg" alt="" aria-
+            <img src="./badkamers.jpg" alt="" aria-hidden="true" />
+            <img src="./stmichel.jpg" alt="" aria-hidden="true" />
+            <img src="./ciclosbejines.jpg" alt="" aria-hidden="true" />
+            <img src="./continental.jpg" alt="" aria-hidden="true" />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="filters-bar">
+      <div class="pills" id="countryPills"></div>
+      <div class="updated-text" id="updatedText"></div>
+    </div>
+
+    <details class="cx-drawer" id="cxDrawer">
+      <summary>
+        <span>Circuito CX Retro (MVDP / VAER / PIDC)</span>
+        <span id="cxDrawerState">Abrir</span>
+      </summary>
+      <div class="cx-frame-wrap">
+        <iframe id="cxFrame" data-src="./cx-game.html" title="KLASSIEKERS CX"></iframe>
+      </div>
+    </details>
+
+    <main class="grid" id="newsGrid"></main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="country-badge" id="modalCountry"></span>
+        <button class="close-btn" id="closeModal">✕</button>
+      </div>
+      <div class="category" id="modalCategory"></div>
+      <h2 id="modalTitle"></h2>
+      <p id="modalBody"></p>
+      <div class="modal-actions">
+        <span class="source" id="modalSource"></span>
+        <a href="#" target="_blank" rel="noopener noreferrer" class="ext-link" id="modalLink">Ir a la fuente original →</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const drawer = document.getElementById('cxDrawer');
+      const frame = document.getElementById('cxFrame');
+      const stateText = document.getElementById('cxDrawerState');
+      const playGameBtn = document.getElementById('playGameBtn');
+
+      function syncDrawer() {
+        stateText.textContent = drawer.open ? 'Cerrar' : 'Abrir';
+        if (drawer.open && !frame.getAttribute('src')) {
+          frame.setAttribute('src', frame.dataset.src);
+        }
+      }
+
+      drawer.addEventListener('toggle', syncDrawer);
+
+      playGameBtn.addEventListener('click', () => {
+        drawer.open = true;
+        syncDrawer();
+        drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    })();
+  </script>
+  <script src="./app.js"></script>
+</body>
+</html>
