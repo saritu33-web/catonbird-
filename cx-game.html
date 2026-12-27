@@ -95,23 +95,11 @@
 
   <script>
     (function () {
-      function showError(msg) {
-        if (document.getElementById('cxErrorBox')) return;
-        const box = document.createElement('div');
-        box.id = 'cxErrorBox';
-        box.style.cssText = 'position:fixed;inset:12px;z-index:9999;background:#2b0909;color:#ffd6d6;padding:14px;border-radius:10px;font:12px/1.4 monospace;overflow:auto;';
-        box.textContent = 'Error en cx-game.html: ' + msg;
-        document.body.appendChild(box);
-      }
-      window.addEventListener('error', (e) => showError((e.message || 'desconocido') + ' (' + (e.lineno || '?') + ')'));
-      window.addEventListener('unhandledrejection', (e) => showError(String(e.reason || 'promesa rechazada')));
-
       const canvas = document.getElementById('game');
       const ctx = canvas && canvas.getContext('2d');
-      if (!canvas || !ctx) { showError('Canvas no disponible'); return; }
+      if (!canvas || !ctx) return;
 
       const W = canvas.width, H = canvas.height;
-
       const WAYPOINTS = [
         { x: 560, y: 472 }, { x: 250, y: 472 }, { x: 105, y: 435 }, { x: 95,  y: 310 },
         { x: 185, y: 245 }, { x: 110, y: 150 }, { x: 185, y: 78  }, { x: 350, y: 78  },
@@ -119,29 +107,12 @@
         { x: 820, y: 315 }, { x: 660, y: 295 }, { x: 605, y: 375 }, { x: 855, y: 395 },
         { x: 855, y: 472 }, { x: 690, y: 472 }
       ];
-
-      const BARRIERS = [
-        { x1: 215, y1: 515, x2: 865, y2: 522 }, { x1: 310, y1: 422, x2: 825, y2: 422 },
-        { x1: 62,  y1: 270, x2: 85,  y2: 485 }, { x1: 142, y1: 265, x2: 245, y2: 265 },
-        { x1: 268, y1: 195, x2: 342, y2: 265 }, { x1: 252, y1: 365, x2: 325, y2: 288 },
-        { x1: 562, y1: 378, x2: 632, y2: 265 }, { x1: 668, y1: 382, x2: 830, y2: 385 },
-        { x1: 838, y1: 358, x2: 892, y2: 395 }, { x1: 892, y1: 395, x2: 892, y2: 478 }
-      ];
-
       const TRACK_HALF_WIDTH = 44;
       const LAPS_TO_WIN = 3;
-      const PUDDLES = [
-        { x: 220, y: 472, rx: 34, ry: 12 }, { x: 745, y: 102, rx: 36, ry: 12 },
-        { x: 635, y: 335, rx: 30, ry: 11 }, { x: 785, y: 472, rx: 34, ry: 12 }
-      ];
-      const SAND_SEGMENTS = new Set([4, 5, 6]);
-      const CLIMB_SEGMENTS = new Set([8, 9]);
-      const PLANKS_ZONE = { x: 375, y: 335, w: 120, h: 52 };
-
       const RIDERS_CFG = [
-        { code: 'MVDP', accent: '#f5f7fa', ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
-        { code: 'VAER', accent: '#60a5fa', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
-        { code: 'PIDC', accent: '#facc15', ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' }
+        { code: 'MVDP', color: '#f5f7fa', helmet: '#ffffff' },
+        { code: 'VAER', color: '#1546b8', helmet: '#60a5fa' },
+        { code: 'PIDC', color: '#f3c614', helmet: '#10224c' }
       ];
 
       let playerId = 0, riders = [], raceTime = 0, finished = false;
@@ -153,26 +124,17 @@
         const vx = bx - ax, vy = by - ay;
         const len2 = vx * vx + vy * vy || 1;
         const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2));
-        const cx = ax + t * vx, cy = ay + t * vy;
-        return { dist: Math.hypot(px - cx, py - cy), t, cx, cy };
+        return { dist: Math.hypot(px - (ax + t * vx), py - (ay + t * vy)), t };
       }
 
       function nearestTrackInfo(x, y) {
-        let best = { dist: Infinity, seg: 0, cx: x, cy: y, t: 0 };
+        let best = { dist: Infinity, seg: 0, t: 0 };
         for (let i = 0; i < WAYPOINTS.length; i++) {
           const a = WAYPOINTS[i], b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
           const res = distToSegment(x, y, a.x, a.y, b.x, b.y);
           if (res.dist < best.dist) best = { ...res, seg: i };
         }
         return best;
-      }
-
-      function inPuddle(x, y) {
-        return PUDDLES.some(p => ((x - p.x) ** 2) / (p.rx ** 2) + ((y - p.y) ** 2) / (p.ry ** 2) <= 1);
-      }
-
-      function inRect(x, y, r) {
-        return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
       }
 
       function updateBestHud() {
@@ -184,84 +146,151 @@
         document.getElementById('overlay').classList.remove('show');
         const a = WAYPOINTS[0], b = WAYPOINTS[1];
         const baseAngle = Math.atan2(b.y - a.y, b.x - a.x);
-
         riders = RIDERS_CFG.map((cfg, idx) => ({
           id: idx, ...cfg,
           x: a.x + idx * 14, y: a.y - 20 + idx * 20,
           vx: 0, vy: 0, angle: baseAngle, radius: 12,
-          lap: 1, seg: 0, progress: 0, finishTime: null
+          lap: 1, seg: 0, progress: 0
         }));
         updateBestHud();
-      }
-
-      function traceTrackPath() {
-        ctx.beginPath();
-        WAYPOINTS.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-        ctx.closePath();
-      }
-
-      function drawBarriers() {
-        ctx.save();
-        ctx.lineCap = 'round';
-        BARRIERS.forEach(b => {
-          ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-          ctx.lineWidth = 10;
-          ctx.beginPath(); ctx.moveTo(b.x1, b.y1 + 3); ctx.lineTo(b.x2, b.y2 + 3); ctx.stroke();
-
-          ctx.strokeStyle = '#e5e7eb';
-          ctx.lineWidth = 6;
-          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
-
-          ctx.strokeStyle = '#dc2626';
-          ctx.lineWidth = 6;
-          ctx.setLineDash([12, 12]);
-          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
-          ctx.setLineDash([]);
-        });
-        ctx.restore();
       }
 
       function drawTrack() {
         ctx.fillStyle = '#2d5a27';
         ctx.fillRect(0, 0, W, H);
-
-        for (let i = 0; i < 420; i++) {
-          const gx = (i * 73) % W;
-          const gy = (i * 137) % H;
-          ctx.fillStyle = i % 2 === 0 ? '#366b2f' : '#244b20';
-          ctx.fillRect(gx, gy, 4, 3);
-        }
-
         ctx.save();
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-
-        traceTrackPath();
+        ctx.beginPath();
+        WAYPOINTS.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.closePath();
         ctx.strokeStyle = '#1b3318';
-        ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 16;
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 14;
         ctx.stroke();
-
-        traceTrackPath();
         ctx.strokeStyle = '#7c6244';
         ctx.lineWidth = TRACK_HALF_WIDTH * 2;
         ctx.stroke();
+        ctx.restore();
+      }
 
-        for (let i = 0; i < WAYPOINTS.length; i++) {
-          const a = WAYPOINTS[i], b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
-          if (SAND_SEGMENTS.has(i)) {
-            ctx.strokeStyle = '#d9b36c';
-            ctx.lineWidth = TRACK_HALF_WIDTH * 1.85;
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      function updatePhysics(dt) {
+        if (finished) return;
+        raceTime += dt;
+        riders.forEach(r => {
+          const info = nearestTrackInfo(r.x, r.y);
+          const prevSeg = r.seg;
+          r.seg = info.seg;
+          if (prevSeg >= WAYPOINTS.length - 3 && r.seg <= 1) {
+            r.lap += 1;
+            if (r.id === playerId && r.lap > LAPS_TO_WIN) {
+              finished = true;
+              if (!bestTime || raceTime < bestTime) {
+                bestTime = raceTime;
+                try { localStorage.setItem('klassiekers_cx_best', String(bestTime)); } catch (_) {}
+                updateBestHud();
+              }
+              document.getElementById('overlayTitle').textContent = '¡META!';
+              document.getElementById('overlayText').textContent = `Completado en ${raceTime.toFixed(2)}s con ${r.code}.`;
+              document.getElementById('overlay').classList.add('show');
+            }
           }
-          if (CLIMB_SEGMENTS.has(i)) {
-            ctx.strokeStyle = '#5c4b3b';
-            ctx.lineWidth = TRACK_HALF_WIDTH * 1.65;
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          r.progress = (r.lap - 1) * WAYPOINTS.length + r.seg + info.t;
+          const offTrack = info.dist > TRACK_HALF_WIDTH + 8 ? 0.72 : 1.0;
+
+          if (r.id === playerId) {
+            if (keys.left) r.angle -= 3.4 * dt;
+            if (keys.right) r.angle += 3.4 * dt;
+            const accel = (255 + (keys.up ? 115 : 0)) * offTrack;
+            const damp = keys.down ? 0.90 : 0.975;
+            r.vx = (r.vx + Math.cos(r.angle) * accel * dt) * damp;
+            r.vy = (r.vy + Math.sin(r.angle) * accel * dt) * damp;
+          } else {
+            const target = WAYPOINTS[(r.seg + 2) % WAYPOINTS.length];
+            const desired = Math.atan2(target.y - r.y, target.x - r.x);
+            let diff = desired - r.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            r.angle += Math.max(-3.1 * dt, Math.min(3.1 * dt, diff));
+            const aiAccel = (r.id === 1 ? 245 : 235) * offTrack;
+            r.vx = (r.vx + Math.cos(r.angle) * aiAccel * dt) * 0.972;
+            r.vy = (r.vy + Math.sin(r.angle) * aiAccel * dt) * 0.972;
           }
+          r.x = Math.max(20, Math.min(W - 20, r.x + r.vx * dt));
+          r.y = Math.max(20, Math.min(H - 20, r.y + r.vy * dt));
+        });
+      }
+
+      function drawRider(r) {
+        ctx.save();
+        ctx.translate(r.x, r.y);
+        ctx.rotate(r.angle);
+        ctx.fillStyle = r.color;
+        ctx.beginPath(); ctx.arc(0, 0, r.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = r.helmet;
+        ctx.beginPath(); ctx.arc(5, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+        if (r.id === playerId) {
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, r.radius + 4, 0, Math.PI * 2); ctx.stroke();
         }
+        ctx.restore();
+      }
 
-        ctx.fillStyle = '#8b5a2b';
-        ctx.fillRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
-        ctx.strokeStyle = '#3e2712';
-        ctx.lineWidth = 2;
-        for (let px = PLANKS_ZONE.x; px < PLANKS_ZONE.x + PLANKS_ZONE.w
+      function drawHud() {
+        const sorted = [...riders].sort((a, b) => b.progress - a.progress);
+        const p = riders.find(r => r.id === playerId);
+        const pos = sorted.findIndex(r => r.id === playerId) + 1;
+        if (p) {
+          document.getElementById('hudLap').textContent = `VUELTA ${Math.min(p.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
+          document.getElementById('hudPos').textContent = `${pos}º`;
+        }
+        document.getElementById('hudTime').textContent = `${raceTime.toFixed(2)}s`;
+      }
+
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+        lastTs = ts;
+        updatePhysics(dt);
+        drawTrack();
+        riders.forEach(drawRider);
+        drawHud();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      });
+      document.querySelectorAll('.t-btn').forEach(btn => {
+        const k = btn.dataset.key;
+        const on = (e) => { e.preventDefault(); keys[k] = true; };
+        const off = (e) => { e.preventDefault(); keys[k] = false; };
+        btn.addEventListener('pointerdown', on);
+        btn.addEventListener('pointerup', off);
+        btn.addEventListener('pointercancel', off);
+        btn.addEventListener('pointerleave', off);
+      });
+      document.querySelectorAll('.rider-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playerId = Number(btn.dataset.id) || 0;
+          document.querySelectorAll('.rider-btn').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+      document.getElementById('restartBtn').addEventListener('click', resetRace);
+      document.getElementById('playAgainBtn').addEventListener('click', resetRace);
+
+      resetRace();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
