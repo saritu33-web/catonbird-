@@ -7,78 +7,36 @@
   <link rel="stylesheet" href="./style.css?v=12" />
   <style>
     .game-toggle-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      background: #ffd166;
-      color: #0c1116;
-      font-weight: 700;
-      font-size: 13px;
-      text-decoration: none;
-      border: 0;
-      cursor: pointer;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+      border-radius: 999px; background: #ffd166; color: #0c1116;
+      font-weight: 700; font-size: 13px; text-decoration: none; border: 0; cursor: pointer;
     }
     .game-drawer {
-      margin: 0 0 18px 0;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 14px;
-      background: #0c1116;
-      overflow: hidden;
+      margin: 0 0 18px 0; border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px; background: #0c1116; overflow: hidden;
     }
     .game-drawer summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      color: #f3f6f9;
-      font-weight: 700;
-      font-size: 14px;
-      background: rgba(255, 255, 255, 0.04);
+      list-style: none; cursor: pointer; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      color: #f3f6f9; font-weight: 700; font-size: 14px; background: rgba(255, 255, 255, 0.04);
     }
     .game-drawer summary::-webkit-details-marker { display: none; }
-    .game-drawer-meta {
-      font-size: 12px;
-      font-weight: 500;
-      color: #cbd5e1;
-    }
-    .game-frame-wrap {
-      padding: 10px;
-    }
+    .game-frame-wrap { position: relative; padding: 10px; background: #070a0d; }
     .game-frame-wrap iframe {
-      width: 100%;
-      height: min(72vh, 600px);
-      min-height: 420px;
-      border: 0;
-      border-radius: 10px;
-      display: block;
-      background: #070a0d;
+      width: 100%; height: 460px; border: 0; border-radius: 10px; display: block; background: #141c24;
     }
     .game-actions-bar {
-      display: flex;
-      justify-content: flex-end;
-      padding: 0 12px 12px;
+      display: flex; justify-content: space-between; align-items: center; padding: 0 12px 12px; gap: 12px;
     }
-    .game-actions-bar a {
-      color: #ffd166;
-      font-size: 12px;
-      font-weight: 600;
-      text-decoration: none;
-    }
+    .game-status { color: #94a3b8; font-size: 12px; }
+    .game-actions-bar a { color: #ffd166; font-size: 12px; font-weight: 600; text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="container">
     <header class="roubaix-header">
       <div class="brand">
-        <div class="logo">
-          <img src="./leonesoud.png" alt="Escudo de Oudenaarde" />
-        </div>
+        <div class="logo"><img src="./leonesoud.png" alt="Escudo de Oudenaarde" /></div>
         <div>
           <div class="brand-title">KLASSIEKERS</div>
           <div class="brand-sub" id="subtitle">Cargando noticias de ciclismo...</div>
@@ -89,7 +47,7 @@
         <div class="search-box">
           <input type="text" id="searchInput" placeholder="Buscar corredor, equipo o tema..." />
         </div>
-        <button type="button" class="game-toggle-btn" id="openGameDrawerBtn">🏁 Juego CX</button>
+        <button type="button" class="game-toggle-btn" id="openGameDrawerBtn">Juego CX</button>
         <button class="saved-btn" id="toggleSaved">&#9733; <span id="savedCount">0</span></button>
 
         <div class="sponsors-marquee">
@@ -103,8 +61,6 @@
             <img src="./stmichel.jpg" alt="St Michel" />
             <img src="./ciclosbejines.jpg" alt="Ciclos Begines Dos Hermanas" />
             <img src="./continental.jpg" alt="Continental" />
-
-            <!-- Copia para bucle continuo -->
             <img src="./campagnolo.jpg" alt="" aria-hidden="true" />
             <img src="./SRAM.jpg" alt="" aria-hidden="true" />
             <img src="./shimano.jpg" alt="" aria-hidden="true" />
@@ -126,19 +82,15 @@
 
     <details class="game-drawer" id="cxGameDrawer">
       <summary>
-        <span>🏁 KLASSIEKERS CX — Circuito retro (3 bolas, Namur y charcos)</span>
-        <span class="game-drawer-meta">Pulsa para abrir / cerrar</span>
+        <span>KLASSIEKERS CX — Circuito retro</span>
+        <span>Abrir / cerrar</span>
       </summary>
       <div class="game-frame-wrap">
-        <iframe
-          id="cxGameFrame"
-          data-src="./cx-game.html"
-          title="Juego de ciclocross KLASSIEKERS"
-          loading="lazy"
-        ></iframe>
+        <iframe id="cxGameFrame" title="Juego de ciclocross KLASSIEKERS"></iframe>
       </div>
       <div class="game-actions-bar">
-        <a href="./cx-game.html" target="_blank" rel="noopener noreferrer">Abrir a pantalla completa ↗</a>
+        <span class="game-status" id="gameStatus">Listo para cargar</span>
+        <a href="./cx-game.html" target="_blank" rel="noopener noreferrer">Abrir aparte</a>
       </div>
     </details>
 
@@ -166,20 +118,29 @@
       const drawer = document.getElementById('cxGameDrawer');
       const frame = document.getElementById('cxGameFrame');
       const openBtn = document.getElementById('openGameDrawerBtn');
+      const statusEl = document.getElementById('gameStatus');
 
-      function ensureFrameLoaded() {
-        if (frame && !frame.getAttribute('src') && frame.dataset.src) {
-          frame.setAttribute('src', frame.dataset.src);
+      function loadGame() {
+        if (!frame.getAttribute('src')) {
+          statusEl.textContent = 'Cargando cx-game.html...';
+          frame.src = './cx-game.html?v=' + Date.now();
         }
       }
 
+      frame.addEventListener('load', () => {
+        statusEl.textContent = 'Cargado';
+      });
+      frame.addEventListener('error', () => {
+        statusEl.textContent = 'No se pudo cargar cx-game.html (usa "Abrir aparte")';
+      });
+
       drawer.addEventListener('toggle', () => {
-        if (drawer.open) ensureFrameLoaded();
+        if (drawer.open) loadGame();
       });
 
       openBtn.addEventListener('click', () => {
         drawer.open = true;
-        ensureFrameLoaded();
+        loadGame();
         drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     })();
