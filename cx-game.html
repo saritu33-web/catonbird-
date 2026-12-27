@@ -7,117 +7,48 @@
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #0c1116;
-      color: #f3f6f9;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0c1116; color: #f3f6f9;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overflow: hidden;
-      touch-action: none;
+      overflow: hidden; touch-action: none;
     }
-    .wrap {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 8px;
-      gap: 8px;
-    }
+    .wrap { display: flex; flex-direction: column; height: 100%; max-width: 1180px; margin: 0 auto; padding: 8px; gap: 8px; }
     .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: #141c24;
-      border: 1px solid #273544;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 13px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      background: #141c24; border: 1px solid #273544; border-radius: 10px; padding: 8px 12px; font-size: 13px;
     }
     .hud-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .tag { font-weight: 700; letter-spacing: 0.04em; color: #ffd166; }
     .rider-select { display: flex; gap: 6px; align-items: center; }
     .rider-btn {
-      border: 1px solid #394b5e;
-      background: #1d2732;
-      color: #fff;
-      padding: 5px 9px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      border: 1px solid #394b5e; background: #1d2732; color: #fff;
+      padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .rider-btn.active { border-color: #ffd166; box-shadow: 0 0 0 1px #ffd166 inset; }
     .btn {
-      border: 1px solid #394b5e;
-      background: #23303d;
-      color: #fff;
-      padding: 5px 10px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      border: 1px solid #394b5e; background: #23303d; color: #fff;
+      padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .stage {
-      position: relative;
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #070a0d;
-      border-radius: 12px;
-      border: 1px solid #273544;
-      overflow: hidden;
+      position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+      background: #070a0d; border-radius: 12px; border: 1px solid #273544; overflow: hidden;
     }
-    canvas {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      image-rendering: pixelated;
-    }
+    canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
     .overlay {
-      position: absolute;
-      inset: 0;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: rgba(7, 10, 13, 0.78);
-      text-align: center;
-      padding: 16px;
+      position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; background: rgba(7, 10, 13, 0.78); text-align: center; padding: 16px;
     }
     .overlay.show { display: flex; }
     .overlay h2 { margin: 0; font-size: 24px; color: #ffd166; }
-    .touch-controls {
-      display: none;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      user-select: none;
-    }
+    .touch-controls { display: none; justify-content: space-between; align-items: center; gap: 12px; user-select: none; }
     .touch-pad { display: flex; gap: 8px; }
     .t-btn {
-      width: 64px;
-      height: 52px;
-      border-radius: 12px;
-      border: 1px solid #3b4f63;
-      background: #1a242f;
-      color: #fff;
-      font-size: 20px;
-      font-weight: 700;
-      touch-action: none;
+      width: 64px; height: 52px; border-radius: 12px; border: 1px solid #3b4f63;
+      background: #1a242f; color: #fff; font-size: 20px; font-weight: 700; touch-action: none;
     }
     .t-btn.go { width: 88px; background: #1e4d2b; border-color: #3da35d; }
     .t-btn.brk { width: 68px; background: #4d2222; border-color: #a33d3d; }
-    @media (pointer: coarse), (max-width: 820px) {
-      .touch-controls { display: flex; }
-    }
+    @media (pointer: coarse), (max-width: 820px) { .touch-controls { display: flex; } }
   </style>
 </head>
 <body>
@@ -131,9 +62,9 @@
       </div>
       <div class="hud-group">
         <div class="rider-select" id="riderSelect">
-          <button class="rider-btn active" data-id="0">🏳️‍🌈 Arcoíris</button>
-          <button class="rider-btn" data-id="1">🔵 Pinarello RB</button>
-          <button class="rider-btn" data-id="2">🟡 Avispa RB</button>
+          <button class="rider-btn active" data-id="0">Arcoíris</button>
+          <button class="rider-btn" data-id="1">Pinarello RB</button>
+          <button class="rider-btn" data-id="2">Avispa RB</button>
         </div>
         <button class="btn" id="restartBtn">Reiniciar</button>
       </div>
@@ -165,56 +96,51 @@
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
 
-    // Puntos del circuito cerrado (pista ancha con subida tipo Namur, arena, tablones y charcos)
+    // Circuito ancho sin solapes: sentido antihorario limpio
     const WAYPOINTS = [
-      { x: 560, y: 468 }, // Meta (recta inferior)
-      { x: 300, y: 468 },
-      { x: 120, y: 445 },
-      { x: 96,  y: 325 },
-      { x: 195, y: 270 },
-      { x: 255, y: 155 },
-      { x: 155, y: 92  },
-      { x: 345, y: 92  },
-      { x: 475, y: 165 }, // Entrada subida Namur
-      { x: 615, y: 112 }, // Cresta subida Namur
-      { x: 765, y: 112 }, // Bajada Namur
-      { x: 872, y: 205 },
-      { x: 855, y: 335 },
-      { x: 710, y: 340 },
-      { x: 655, y: 255 },
-      { x: 540, y: 265 },
-      { x: 525, y: 365 },
-      { x: 760, y: 395 },
-      { x: 865, y: 465 },
-      { x: 720, y: 472 }
+      { x: 560, y: 472 }, // Meta
+      { x: 250, y: 472 },
+      { x: 105, y: 435 },
+      { x: 95,  y: 310 },
+      { x: 185, y: 245 },
+      { x: 110, y: 150 },
+      { x: 185, y: 78  },
+      { x: 350, y: 78  },
+      { x: 475, y: 145 }, // Entrada Namur
+      { x: 640, y: 92  }, // Cresta Namur
+      { x: 820, y: 108 },
+      { x: 882, y: 215 },
+      { x: 820, y: 315 },
+      { x: 660, y: 295 },
+      { x: 605, y: 375 },
+      { x: 855, y: 395 },
+      { x: 855, y: 472 },
+      { x: 690, y: 472 }
     ];
 
-    const TRACK_HALF_WIDTH = 56;
+    const TRACK_HALF_WIDTH = 44;
     const LAPS_TO_WIN = 3;
 
+    // Charcos colocados sobre el centro del trazado
     const PUDDLES = [
-      { x: 205, y: 448, rx: 46, ry: 16 },
-      { x: 675, y: 145, rx: 48, ry: 16 },
-      { x: 610, y: 318, rx: 42, ry: 14 },
-      { x: 810, y: 448, rx: 44, ry: 15 }
+      { x: 220, y: 472, rx: 34, ry: 12 },
+      { x: 745, y: 102, rx: 36, ry: 12 },
+      { x: 635, y: 335, rx: 30, ry: 11 },
+      { x: 785, y: 472, rx: 34, ry: 12 }
     ];
 
-    const SAND_ZONE = { x: 105, y: 70, w: 235, h: 225 };
-    const PLANKS_ZONE = { x: 345, y: 315, w: 140, h: 66 };
-    const CLIMB_ZONE = { x: 475, y: 75, w: 295, h: 120 };
+    const SAND_SEGMENTS = new Set([4, 5, 6]);
+    const CLIMB_SEGMENTS = new Set([8, 9]);
+    const PLANKS_ZONE = { x: 375, y: 335, w: 120, h: 52 };
 
     const RIDERS_CFG = [
-      { name: 'Arcoíris',     ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
-      { name: 'Pinarello RB',  ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
-      { name: 'Avispa RB',     ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' }
+      { name: 'Arcoíris',    ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
+      { name: 'Pinarello RB', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
+      { name: 'Avispa RB',    ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' }
     ];
 
-    let playerId = 0;
-    let riders = [];
-    let raceTime = 0;
-    let finished = false;
+    let playerId = 0, riders = [], raceTime = 0, finished = false;
     let bestTime = Number(localStorage.getItem('klassiekers_cx_best') || 0) || null;
-
     const keys = { up: false, down: false, left: false, right: false };
 
     function distToSegment(px, py, ax, ay, bx, by) {
@@ -226,10 +152,9 @@
     }
 
     function nearestTrackInfo(x, y) {
-      let best = { dist: Infinity, seg: 0, cx: x, cy: y };
+      let best = { dist: Infinity, seg: 0, cx: x, cy: y, t: 0 };
       for (let i = 0; i < WAYPOINTS.length; i++) {
-        const a = WAYPOINTS[i];
-        const b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
+        const a = WAYPOINTS[i], b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
         const res = distToSegment(x, y, a.x, a.y, b.x, b.y);
         if (res.dist < best.dist) best = { ...res, seg: i };
       }
@@ -244,36 +169,114 @@
       return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
     }
 
-    function resetRace() {
-      raceTime = 0;
-      finished = false;
-      document.getElementById('overlay').classList.remove('show');
+    function updateBestHud() {
+      document.getElementById('hudBest').textContent = 'RÉCORD: ' + (bestTime ? bestTime.toFixed(2) + 's' : '--');
+    }
 
-      const startWp = WAYPOINTS[0];
-      const nextWp = WAYPOINTS[1];
-      const baseAngle = Math.atan2(nextWp.y - startWp.y, nextWp.x - startWp.x);
+    function resetRace() {
+      raceTime = 0; finished = false;
+      document.getElementById('overlay').classList.remove('show');
+      const a = WAYPOINTS[0], b = WAYPOINTS[1];
+      const baseAngle = Math.atan2(b.y - a.y, b.x - a.x);
 
       riders = RIDERS_CFG.map((cfg, idx) => ({
-        id: idx,
-        ...cfg,
-        x: startWp.x + idx * 14,
-        y: startWp.y - 24 + idx * 24,
-        vx: 0,
-        vy: 0,
-        angle: baseAngle,
-        radius: 13,
-        lap: 1,
-        seg: 0,
-        progress: 0,
-        finishedAt: null,
-        aiBias: (idx - 1) * 18
+        id: idx, ...cfg,
+        x: a.x + idx * 14,
+        y: a.y - 20 + idx * 20,
+        vx: 0, vy: 0, angle: baseAngle, radius: 12,
+        lap: 1, seg: 0, progress: 0
       }));
       updateBestHud();
     }
 
-    function updateBestHud() {
-      document.getElementById('hudBest').textContent =
-        'RÉCORD: ' + (bestTime ? bestTime.toFixed(2) + 's' : '--');
+    function traceTrackPath() {
+      ctx.beginPath();
+      WAYPOINTS.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.closePath();
+    }
+
+    function drawTrack() {
+      // Césped con textura retro
+      ctx.fillStyle = '#3b7a1e';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#458a24';
+      for (let y = 12; y < H; y += 26) {
+        for (let x = 12; x < W; x += 34) {
+          ctx.fillRect((x + (y % 52 === 0 ? 12 : 0)) % W, y, 6, 2);
+        }
+      }
+
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // Borde exterior de contención + cinta blanca/roja
+      traceTrackPath();
+      ctx.strokeStyle = '#231810';
+      ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 14;
+      ctx.stroke();
+
+      traceTrackPath();
+      ctx.strokeStyle = '#d9d9d9';
+      ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 8;
+      ctx.stroke();
+
+      // Tierra base del circuito
+      traceTrackPath();
+      ctx.strokeStyle = '#6f4e37';
+      ctx.lineWidth = TRACK_HALF_WIDTH * 2;
+      ctx.stroke();
+
+      // Tramo de arena siguiendo el trazado
+      for (const segIdx of SAND_SEGMENTS) {
+        const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = '#d8b467'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.85; ctx.stroke();
+      }
+
+      // Subida de Namur siguiendo el trazado + galones
+      for (const segIdx of CLIMB_SEGMENTS) {
+        const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = '#442615'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.92; ctx.stroke();
+      }
+
+      // Línea central / rodera guía
+      traceTrackPath();
+      ctx.setLineDash([12, 14]);
+      ctx.strokeStyle = 'rgba(255, 240, 200, 0.25)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Tablones
+      ctx.fillStyle = '#8b5a2b';
+      ctx.fillRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
+      ctx.strokeStyle = '#2e1a0c'; ctx.lineWidth = 3;
+      ctx.strokeRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
+      for (let x = PLANKS_ZONE.x + 20; x < PLANKS_ZONE.x + PLANKS_ZONE.w; x += 24) {
+        ctx.beginPath(); ctx.moveTo(x, PLANKS_ZONE.y); ctx.lineTo(x, PLANKS_ZONE.y + PLANKS_ZONE.h); ctx.stroke();
+      }
+
+      // Charcos deslizantes
+      for (const p of PUDDLES) {
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#4b98c7'; ctx.fill();
+        ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 2; ctx.stroke();
+      }
+
+      // Etiqueta Namur
+      ctx.fillStyle = '#ff9f43';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText('NAMUR ▲▲▲', 560, 82);
+
+      // Meta
+      const m = WAYPOINTS[0];
+      for (let i = -3; i <= 3; i++) {
+        ctx.fillStyle = (i % 2 === 0) ? '#fff' : '#111';
+        ctx.fillRect(m.x - 5, m.y + i * 11 - 5, 10, 11);
+      }
+      ctx.restore();
     }
 
     function updatePhysics(dt) {
@@ -282,31 +285,16 @@
       for (const r of riders) {
         const info = nearestTrackInfo(r.x, r.y);
         const onPuddle = inPuddle(r.x, r.y);
-        const onSand = inRect(r.x, r.y, SAND_ZONE);
+        const onSand = SAND_SEGMENTS.has(info.seg);
+        const onClimb = CLIMB_SEGMENTS.has(info.seg);
         const onPlanks = inRect(r.x, r.y, PLANKS_ZONE);
-        const onClimb = inRect(r.x, r.y, CLIMB_ZONE);
 
-        let thrust = 265;
-        let drag = 0.982;
-        let turnRate = 3.4;
-
+        let thrust = 265, drag = 0.982, turnRate = 3.5;
         if (onSand) { thrust *= 0.82; drag = 0.968; }
         if (onPlanks) { thrust *= 0.78; }
-        if (onClimb) {
-          // Subida tipo Namur: frena un poco al subir y empuja al bajar
-          const dirToCrest = r.x < 615 ? -0.18 : 0.14;
-          thrust *= (1 + dirToCrest);
-        }
-        if (onPuddle) {
-          // Charco deslizante: menos agarre lateral
-          turnRate *= 0.62;
-          drag = 0.992;
-        }
-        if (info.dist > TRACK_HALF_WIDTH) {
-          // Césped exterior
-          thrust *= 0.68;
-          drag = 0.955;
-        }
+        if (onClimb) { thrust *= (info.seg === 8 ? 0.82 : 1.14); }
+        if (onPuddle) { turnRate *= 0.6; drag = 0.992; }
+        if (info.dist > TRACK_HALF_WIDTH) { thrust *= 0.65; drag = 0.952; }
 
         let throttle = 0, steer = 0;
         if (r.id === playerId && !finished) {
@@ -315,39 +303,27 @@
           if (keys.left) steer -= 1;
           if (keys.right) steer += 1;
         } else {
-          const targetIdx = (info.seg + 2) % WAYPOINTS.length;
-          const target = WAYPOINTS[targetIdx];
+          const target = WAYPOINTS[(info.seg + 2) % WAYPOINTS.length];
           const desired = Math.atan2(target.y - r.y, target.x - r.x);
           let diff = desired - r.angle;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          steer = Math.max(-1, Math.min(1, diff * 2.4));
+          steer = Math.max(-1, Math.min(1, diff * 2.5));
           throttle = onPuddle ? 0.78 : 0.92;
         }
 
         r.angle += steer * turnRate * dt;
-        const fx = Math.cos(r.angle) * throttle * thrust;
-        const fy = Math.sin(r.angle) * throttle * thrust;
+        r.vx = (r.vx + Math.cos(r.angle) * throttle * thrust * dt) * drag;
+        r.vy = (r.vy + Math.sin(r.angle) * throttle * thrust * dt) * drag;
+        r.x = Math.max(24, Math.min(W - 24, r.x + r.vx * dt));
+        r.y = Math.max(24, Math.min(H - 24, r.y + r.vy * dt));
 
-        r.vx = (r.vx + fx * dt) * drag;
-        r.vy = (r.vy + fy * dt) * drag;
-        r.x += r.vx * dt;
-        r.y += r.vy * dt;
-
-        // Rebote suave contra bordes exteriores del recinto
-        if (r.x < 34) { r.x = 34; r.vx = Math.abs(r.vx) * 0.65; }
-        if (r.x > W - 34) { r.x = W - 34; r.vx = -Math.abs(r.vx) * 0.65; }
-        if (r.y < 34) { r.y = 34; r.vy = Math.abs(r.vy) * 0.65; }
-        if (r.y > H - 34) { r.y = H - 34; r.vy = -Math.abs(r.vy) * 0.65; }
-
-        // Conteo de vueltas por segmentos
         const prevSeg = r.seg;
         r.seg = info.seg;
         if (prevSeg >= WAYPOINTS.length - 3 && r.seg <= 1 && r.progress > WAYPOINTS.length * 0.6) {
           r.lap += 1;
           if (r.id === playerId && r.lap > LAPS_TO_WIN && !finished) {
             finished = true;
-            r.finishedAt = raceTime;
             if (!bestTime || raceTime < bestTime) {
               bestTime = raceTime;
               localStorage.setItem('klassiekers_cx_best', bestTime.toFixed(2));
@@ -361,7 +337,6 @@
         r.progress = (r.lap - 1) * WAYPOINTS.length + r.seg + info.t;
       }
 
-      // Choques elásticos tipo bola de billar entre los 3 corredores
       for (let i = 0; i < riders.length; i++) {
         for (let j = i + 1; j < riders.length; j++) {
           const a = riders[i], b = riders[j];
@@ -373,12 +348,9 @@
             const overlap = (minDist - dist) * 0.5;
             a.x -= nx * overlap; a.y -= ny * overlap;
             b.x += nx * overlap; b.y += ny * overlap;
-
-            const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
-            const sepVel = rvx * nx + rvy * ny;
+            const sepVel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
             if (sepVel < 0) {
-              const restitution = 0.88;
-              const impulse = -(1 + restitution) * sepVel * 0.5;
+              const impulse = -(1 + 0.88) * sepVel * 0.5;
               a.vx -= impulse * nx; a.vy -= impulse * ny;
               b.vx += impulse * nx; b.vy += impulse * ny;
             }
@@ -387,113 +359,34 @@
       }
     }
 
-    function drawTrack() {
-      // Césped base
-      ctx.fillStyle = '#3f7d20';
-      ctx.fillRect(0, 0, W, H);
-
-      // Trazado ancho del circuito
-      ctx.save();
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      WAYPOINTS.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.closePath();
-      ctx.strokeStyle = '#6f4e37';
-      ctx.lineWidth = TRACK_HALF_WIDTH * 2;
-      ctx.stroke();
-
-      // Zona de arena
-      ctx.fillStyle = 'rgba(218, 184, 110, 0.72)';
-      ctx.fillRect(SAND_ZONE.x, SAND_ZONE.y, SAND_ZONE.w, SAND_ZONE.h);
-
-      // Subida tipo Namur
-      ctx.fillStyle = 'rgba(72, 42, 24, 0.78)';
-      ctx.fillRect(CLIMB_ZONE.x, CLIMB_ZONE.y, CLIMB_ZONE.w, CLIMB_ZONE.h);
-      ctx.fillStyle = '#d9822b';
-      ctx.font = 'bold 14px monospace';
-      ctx.fillText('NAMUR ▲▲▲', CLIMB_ZONE.x + 88, CLIMB_ZONE.y + 24);
-
-      // Tablones
-      ctx.fillStyle = '#8b5a2b';
-      ctx.fillRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
-      ctx.strokeStyle = '#3b2310';
-      ctx.lineWidth = 3;
-      for (let x = PLANKS_ZONE.x + 18; x < PLANKS_ZONE.x + PLANKS_ZONE.w; x += 24) {
-        ctx.beginPath(); ctx.moveTo(x, PLANKS_ZONE.y); ctx.lineTo(x, PLANKS_ZONE.y + PLANKS_ZONE.h); ctx.stroke();
-      }
-
-      // Charcos deslizantes
-      for (const p of PUDDLES) {
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#5ba4cf';
-        ctx.fill();
-        ctx.strokeStyle = '#b9e3fa';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
-      // Línea de meta
-      const m = WAYPOINTS[0];
-      for (let i = -3; i <= 3; i++) {
-        ctx.fillStyle = (i % 2 === 0) ? '#fff' : '#111';
-        ctx.fillRect(m.x - 5, m.y + i * 12 - 6, 10, 12);
-      }
-      ctx.restore();
-    }
-
     function drawRider(r) {
       ctx.save();
       ctx.translate(r.x, r.y);
       ctx.rotate(r.angle);
-
-      // Ruedas alineadas: una delante y otra detrás
       ctx.fillStyle = '#14181d';
-      ctx.fillRect(-23, -3, 10, 6); // trasera
-      ctx.fillRect(13, -3, 10, 6);  // delantera
+      ctx.fillRect(-22, -3, 10, 6);
+      ctx.fillRect(12, -3, 10, 6);
+      ctx.beginPath(); ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
+      ctx.fillStyle = r.ball; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0d1117'; ctx.stroke();
 
-      // Bola de billar
-      ctx.beginPath();
-      ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
-      ctx.fillStyle = r.ball;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#0d1117';
-      ctx.stroke();
-
-      // Decoración de la bola
       if (r.stripe === 'rainbow') {
-        const colors = ['#0055a4', '#e11d2a', '#111111', '#facc15', '#16a34a'];
-        colors.forEach((c, idx) => {
-          ctx.fillStyle = c;
-          ctx.fillRect(-r.radius + 2, -6 + idx * 2.4, (r.radius - 2) * 2, 2.2);
+        ['#0055a4', '#e11d2a', '#111111', '#facc15', '#16a34a'].forEach((c, idx) => {
+          ctx.fillStyle = c; ctx.fillRect(-r.radius + 2, -5.5 + idx * 2.2, (r.radius - 2) * 2, 2);
         });
       } else if (r.stripe === 'pinarello') {
-        ctx.strokeStyle = '#7dd3fc';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(9, 4); ctx.stroke();
-      } else if (r.stripe === 'wasp') {
-        ctx.fillStyle = '#14181d';
-        ctx.fillRect(-r.radius + 2, -4, (r.radius - 2) * 2, 8);
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-8, -5); ctx.lineTo(8, 4); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#14181d'; ctx.fillRect(-r.radius + 2, -3.5, (r.radius - 2) * 2, 7);
       }
 
-      // Casco superior
-      ctx.beginPath();
-      ctx.arc(2, 0, 7, 0, Math.PI * 2);
-      ctx.fillStyle = r.helmet;
-      ctx.fill();
-      ctx.strokeStyle = r.rbHelmet ? '#e11d2a' : '#111';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(2, 0, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = r.helmet; ctx.fill();
+      ctx.strokeStyle = r.rbHelmet ? '#e11d2a' : '#111'; ctx.lineWidth = 1.8; ctx.stroke();
 
-      // Indicador del jugador
       if (r.id === playerId) {
-        ctx.beginPath();
-        ctx.arc(0, 0, r.radius + 5, 0, Math.PI * 2);
-        ctx.strokeStyle = '#ffd166';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, r.radius + 5, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
       }
       ctx.restore();
     }
@@ -503,8 +396,7 @@
       if (!p) return;
       document.getElementById('hudLap').textContent = `VUELTA ${Math.min(p.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
       document.getElementById('hudTime').textContent = raceTime.toFixed(2) + 's';
-      const sorted = [...riders].sort((a, b) => b.progress - a.progress);
-      const pos = sorted.findIndex(r => r.id === playerId) + 1;
+      const pos = [...riders].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === playerId) + 1;
       document.getElementById('hudPos').textContent = `${pos}º`;
     }
 
@@ -519,7 +411,6 @@
       requestAnimationFrame(loop);
     }
 
-    // Teclado
     window.addEventListener('keydown', e => {
       if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
       if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
@@ -533,7 +424,6 @@
       if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
     });
 
-    // Táctil
     document.querySelectorAll('.t-btn').forEach(btn => {
       const k = btn.dataset.key;
       const on = e => { e.preventDefault(); keys[k] = true; };
@@ -544,7 +434,6 @@
       btn.addEventListener('pointerleave', off);
     });
 
-    // Selector de corredor
     document.querySelectorAll('.rider-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.rider-btn').forEach(b => b.classList.remove('active'));
