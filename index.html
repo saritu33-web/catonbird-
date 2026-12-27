@@ -3,163 +3,79 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KLASSIEKERS — Noticias de Ciclismo y CX</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: #0f141a;
-      color: #f1f5f9;
-      line-height: 1.5;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(15, 20, 26, 0.94);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid #263241;
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .brand {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: #ffd166;
-      text-decoration: none;
-    }
-    nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .nav-link {
-      color: #cbd5e1;
-      text-decoration: none;
-      font-size: 14px;
-      padding: 6px 10px;
-      border-radius: 8px;
-    }
-    .nav-link:hover { background: #1c2633; color: #fff; }
-    .nav-btn {
-      background: #ffd166;
-      color: #0f141a;
-      border: 0;
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 20px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .card {
-      background: #161e28;
-      border: 1px solid #263241;
-      border-radius: 12px;
-      padding: 16px;
-    }
-    .card h2 { margin: 0 0 8px; font-size: 18px; color: #ffd166; }
-    .card p { margin: 0; color: #cbd5e1; font-size: 14px; }
-    details.game-drawer {
-      background: #141c24;
-      border: 1px solid #2f4054;
-      border-radius: 14px;
-      overflow: hidden;
-    }
-    details.game-drawer > summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 14px 18px;
-      font-weight: 700;
-      color: #ffd166;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #19232e;
-    }
-    details.game-drawer > summary::-webkit-details-marker { display: none; }
-    .drawer-body { padding: 14px; }
-    .frame-wrap {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      min-height: 460px;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid #263241;
-      background: #070a0d;
-    }
-    iframe { width: 100%; height: 100%; border: 0; display: block; }
-  </style>
+  <title>KLASSIEKERS — Noticias diarias de ciclismo</title>
+  <link rel="stylesheet" href="./style.css?v=12" />
 </head>
 <body>
-  <header>
-    <a class="brand" href="./index.html">KLASSIEKERS</a>
-    <nav>
-      <a class="nav-link" href="#noticias">Noticias</a>
-      <a class="nav-link" href="#archivo">Archivo</a>
-      <button class="nav-btn" id="openGameBtn" type="button">Juego CX</button>
-    </nav>
-  </header>
-
-  <main>
-    <section id="noticias" class="grid">
-      <article class="card">
-        <h2>Namur bajo barro y tablones</h2>
-        <p>La sección técnica decide en la arena, el repecho y las curvas enlazadas antes de encarar la recta de meta.</p>
-      </article>
-      <article class="card">
-        <h2>Duelo MVDP, VAER y PIDC</h2>
-        <p>Tres estilos de carrera en un circuito rápido donde cortar por el césped sale caro contra las vallas.</p>
-      </article>
-      <article class="card">
-        <h2>Final con descorche</h2>
-        <p>Tres vueltas al límite para ganarse el champán en la línea de meta.</p>
-      </article>
-    </section>
-
-    <details class="game-drawer" id="gameDrawer">
-      <summary>
-        <span>Arcade KLASSIEKERS CX — Abrir / cerrar circuito</span>
-        <span id="drawerState">Cerrado</span>
-      </summary>
-      <div class="drawer-body">
-        <div class="frame-wrap">
-          <iframe id="cxFrame" data-src="./cx-game.html" title="KLASSIEKERS CX"></iframe>
+  <div class="container">
+    <header class="roubaix-header">
+      <div class="brand">
+        <div class="logo">
+          <img src="./leonesoud.png" alt="Escudo de Oudenaarde" />
+        </div>
+        <div>
+          <div class="brand-title">KLASSIEKERS</div>
+          <div class="brand-sub" id="subtitle">Cargando noticias de ciclismo...</div>
         </div>
       </div>
-    </details>
 
-    <section id="archivo" class="card">
-      <h2>Archivo de Clásicas</h2>
-      <p>Crónicas, tiempos y récords de la comunidad.</p>
-    </section>
-  </main>
+      <div class="search-group">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Buscar corredor, equipo o tema..." />
+        </div>
+        <button class="saved-btn" id="toggleSaved">&#9733; <span id="savedCount">0</span></button>
 
-  <script>
-    (function () {
-      const drawer = document.getElementById('gameDrawer');
-      const frame = document.getElementById('cxFrame');
-      const stateLabel = document.getElementById('drawerState');
-      const openBtn = document.getElementById('openGameBtn');
+        <div class="sponsors-marquee">
+          <div class="sponsors-track">
+            <img src="./campagnolo.jpg" alt="Campagnolo" />
+            <img src="./SRAM.jpg" alt="SRAM" />
+            <img src="./shimano.jpg" alt="Shimano" />
+            <img src="./ROTOR.jpg" alt="ROTOR" />
+            <img src="./quaremont.jpg" alt="Kwaremont" />
+            <img src="./badkamers.jpg" alt="X2O Badkamers" />
+            <img src="./stmichel.jpg" alt="St Michel" />
+            <img src="./ciclosbejines.jpg" alt="Ciclos Begines Dos Hermanas" />
+            <img src="./continental.jpg" alt="Continental" />
 
-      function syncDrawer() {
-        const isOpen = drawer.open;
-        stateLabel.textContent = isOpen ? 'Abierto' : 'Cerrado';
-        if (isOpen && !frame.getAttribute('src')) {
-          frame.setAttribute('src', frame.dataset.src);
-        }
-      }
+            <!-- Copia para bucle continuo -->
+            <img src="./campagnolo.jpg" alt="" aria-hidden="true" />
+            <img src="./SRAM.jpg" alt="" aria-hidden="true" />
+            <img src="./shimano.jpg" alt="" aria-hidden="true" />
+            <img src="./ROTOR.jpg" alt="" aria-hidden="true" />
+            <img src="./quaremont.jpg" alt="" aria-hidden="true" />
+            <img src="./badkamers.jpg" alt="" aria-hidden="true" />
+            <img src="./stmichel.jpg" alt="" aria-hidden="true" />
+            <img src="./ciclosbejines.jpg" alt="" aria-hidden="true" />
+            <img src="./continental.jpg" alt="" aria-hidden="true" />
+          </div>
+        </div>
+      </div>
+    </header>
 
-      drawer.addEventListener('toggle', syncDrawer);
-      openBtn.addEventListener('click', () => {
-        drawer.open = true;
-        syncDrawer();
-        drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    })();
-  </script>
+    <div class="filters-bar">
+      <div class="pills" id="countryPills"></div>
+      <div class="updated-text" id="updatedText"></div>
+    </div>
+
+    <main class="grid" id="newsGrid"></main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="country-badge" id="modalCountry"></span>
+        <button class="close-btn" id="closeModal">✕</button>
+      </div>
+      <div class="category" id="modalCategory"></div>
+      <h2 id="modalTitle"></h2>
+      <p id="modalBody"></p>
+      <div class="modal-actions">
+        <span class="source" id="modalSource"></span>
+        <a href="#" target="_blank" rel="noopener noreferrer" class="ext-link" id="modalLink">Ir a la fuente original →</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
 </body>
 </html>
