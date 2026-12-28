@@ -69,12 +69,13 @@
         <span id="hudBest">RÉCORD: --</span>
       </div>
       <div class="hud-group">
-        <div class="rider-select" id="riderSelect">
-          <button class="rider-btn active" data-id="0">Arcoíris</button>
-          <button class="rider-btn" data-id="1">Pinarello RB</button>
-          <button class="rider-btn" data-id="2">Avispa RB</button>
+               <div class="rider-select" id="riderSelect">
+          <button class="rider-btn active" data-id="0">MVDP</button>
+          <button class="rider-btn" data-id="1">TPID</button>
+          <button class="rider-btn" data-id="2">WVAE</button>
           <button class="rider-btn" data-id="3">FelipOrt</button>
         </div>
+
         <button class="btn" id="restartBtn">Reiniciar</button>
       </div>
     </div>
@@ -172,12 +173,13 @@
     const SAND_SEGMENTS = new Set([12, 13, 14, 15]);
     const PLANKS_ZONE   = { x: 525, y: 304, w: 125, h: 56 };
 
-    const RIDERS_CFG = [
-      { name: 'Arcoíris',     ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
-      { name: 'Pinarello RB', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
-      { name: 'Avispa RB',    ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
-      { name: 'FelipOrt',     ball: '#f97316', helmet: '#10224c', rbHelmet: false, stripe: 'wasp' }
+        const RIDERS_CFG = [
+      { name: 'MVDP',     ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
+      { name: 'TPID',     ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
+      { name: 'WVAE',     ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
+      { name: 'FelipOrt', ball: '#f97316', helmet: '#10224c', rbHelmet: false, stripe: 'wasp' }
     ];
+
 
     let playerId = 0, riders = [], raceTime = 0, finished = false;
     let bestTime = Number(localStorage.getItem('klassiekers_cx_zonhoven_best') || 0) || null;
