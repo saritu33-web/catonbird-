@@ -68,12 +68,13 @@
         <span id="hudBest">RÉCORD: --</span>
       </div>
       <div class="hud-group">
-        <div class="rider-select" id="riderSelect">
-          <button class="rider-btn active" data-id="0">Arcoíris</button>
-          <button class="rider-btn" data-id="1">Pinarello RB</button>
-          <button class="rider-btn" data-id="2">Avispa RB</button>
+         <div class="rider-select" id="riderSelect">
+          <button class="rider-btn active" data-id="0">MVDP</button>
+          <button class="rider-btn" data-id="1">TPID</button>
+          <button class="rider-btn" data-id="2">WVAE</button>
           <button class="rider-btn" data-id="3">FelipOrt</button>
         </div>
+
         <button class="btn" id="restartBtn">Reiniciar</button>
       </div>
     </div>
@@ -171,12 +172,13 @@
     const CLIMB_SEGMENTS = new Set([8, 9]);
     const PLANKS_ZONE = { x: 375, y: 335, w: 120, h: 52 };
 
-    const RIDERS_CFG = [
-  { name: 'Arcoíris',    ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
-  { name: 'Pinarello RB', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
-  { name: 'Avispa RB',    ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
-  { name: 'FelipOrt',     ball: '#f97316', helmet: '#10224c', rbHelmet: false, stripe: 'wasp' }
-];
+      const RIDERS_CFG = [
+      { name: 'MVDP',     ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
+      { name: 'TPID',     ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
+      { name: 'WVAE',     ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
+      { name: 'FelipOrt', ball: '#f97316', helmet: '#10224c', rbHelmet: false, stripe: 'wasp' }
+    ];
+
 
 
     let playerId = 0, riders = [], raceTime = 0, finished = false;
