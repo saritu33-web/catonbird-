@@ -19,7 +19,7 @@
     }
     .hud-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .tag { font-weight: 700; letter-spacing: 0.04em; color: #ffd166; }
-    .rider-select { display: flex; gap: 6px; align-items: center; }
+    .rider-select { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .rider-btn {
       border: 1px solid #394b5e; background: #1d2732; color: #fff;
       padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
@@ -72,6 +72,7 @@
           <button class="rider-btn active" data-id="0">Arcoíris</button>
           <button class="rider-btn" data-id="1">Pinarello RB</button>
           <button class="rider-btn" data-id="2">Avispa RB</button>
+          <button class="rider-btn" data-id="3">FelipOrt</button>
         </div>
         <button class="btn" id="restartBtn">Reiniciar</button>
       </div>
@@ -124,34 +125,24 @@
       { x: 690, y: 472 }
     ];
 
-    // Barreras rojas/blancas siguiendo el trazado marcado en la captura
     const BARRIERS = [
-      // Recta inferior (exterior y borde interior de meta)
       { x1: 277, y1: 520, x2: 535, y2: 520 },
       { x1: 583, y1: 520, x2: 833, y2: 520 },
       { x1: 312, y1: 422, x2: 792, y2: 422 },
-
-      // Lateral izquierdo y curva de arena (conservando tu tramo ajustado)
       { x1: 55,  y1: 293, x2: 82,  y2: 474 },
-      { x1: 62,  y1: 292, x2: 105, y2: 165 }, // Conecta ambas vallas
+      { x1: 62,  y1: 292, x2: 105, y2: 165 },
       { x1: 90,  y1: 100, x2: 110, y2: 200 },
       { x1: 212, y1: 26,  x2: 367, y2: 26  },
       { x1: 142, y1: 280, x2: 246, y2: 280 },
       { x1: 149, y1: 329, x2: 211, y2: 419 },
-
-      // Subida y cresta de Namur
       { x1: 482, y1: 88,  x2: 638, y2: 41  },
       { x1: 653, y1: 42,  x2: 742, y2: 48  },
       { x1: 867, y1: 94,  x2: 928, y2: 211 },
-
-      // Chicanes interiores y tablones
       { x1: 562, y1: 179, x2: 721, y2: 197 },
       { x1: 727, y1: 203, x2: 737, y2: 279 },
       { x1: 582, y1: 250, x2: 716, y2: 269 },
       { x1: 342, y1: 397, x2: 492, y2: 335 },
       { x1: 782, y1: 334, x2: 900, y2: 345 },
-
-      // Exterior derecho
       { x1: 928, y1: 216, x2: 913, y2: 355 },
       { x1: 823, y1: 389, x2: 906, y2: 417 }
     ];
@@ -171,9 +162,10 @@
     const PLANKS_ZONE = { x: 375, y: 335, w: 120, h: 52 };
 
     const RIDERS_CFG = [
-      { name: 'Arcoíris',    ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
+      { name: 'Arcoíris',     ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
       { name: 'Pinarello RB', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
-      { name: 'Avispa RB',    ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' }
+      { name: 'Avispa RB',    ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
+      { name: 'FelipOrt',     ball: '#0f766e', helmet: '#f8fafc', rbHelmet: false, stripe: 'felisort' }
     ];
 
     let playerId = 0, riders = [], raceTime = 0, finished = false;
@@ -218,8 +210,8 @@
 
       riders = RIDERS_CFG.map((cfg, idx) => ({
         id: idx, ...cfg,
-        x: a.x + idx * 14,
-        y: a.y - 20 + idx * 20,
+        x: a.x + Math.floor(idx / 2) * 26,
+        y: a.y - 16 + (idx % 2) * 28,
         vx: 0, vy: 0, angle: baseAngle, radius: 12,
         lap: 1, seg: 0, progress: 0, finishedAt: null
       }));
@@ -461,8 +453,10 @@
       } else if (r.stripe === 'pinarello') {
         ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.moveTo(-8, -5); ctx.lineTo(8, 4); ctx.stroke();
-      } else {
+      } else if (r.stripe === 'wasp') {
         ctx.fillStyle = '#14181d'; ctx.fillRect(-r.radius + 2, -3.5, (r.radius - 2) * 2, 7);
+      } else if (r.stripe === 'felisort') {
+        ctx.fillStyle = '#f59e0b'; ctx.fillRect(-r.radius + 2, -3, (r.radius - 2) * 2, 6);
       }
 
       ctx.beginPath(); ctx.arc(2, 0, 6.5, 0, Math.PI * 2);
@@ -484,7 +478,7 @@
         return b.progress - a.progress;
       });
 
-      const boxW = 196, boxH = 88, x = W - boxW - 14, y = 14;
+      const boxW = 196, boxH = 34 + sorted.length * 18, x = W - boxW - 14, y = 14;
       ctx.save();
       ctx.fillStyle = 'rgba(12, 17, 22, 0.84)';
       ctx.fillRect(x, y, boxW, boxH);
