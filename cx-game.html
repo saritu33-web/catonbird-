@@ -73,7 +73,6 @@
           <button class="rider-btn" data-id="1">Pinarello RB</button>
           <button class="rider-btn" data-id="2">Avispa RB</button>
           <button class="rider-btn" data-id="3">FelipOrt</button>
-
         </div>
         <button class="btn" id="restartBtn">Reiniciar</button>
       </div>
@@ -177,8 +176,6 @@
       { name: 'Pinarello RB', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
       { name: 'Avispa RB',    ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
       { name: 'FelipOrt',     ball: '#f97316', helmet: '#10224c', rbHelmet: false, stripe: 'wasp' }
-
-
     ];
 
     let playerId = 0, riders = [], raceTime = 0, finished = false;
@@ -489,101 +486,4 @@
         return b.progress - a.progress;
       });
 
-      const boxW = 196, boxH = 88, x = W - boxW - 14, y = 14;
-      ctx.save();
-      ctx.fillStyle = 'rgba(12, 17, 22, 0.84)';
-      ctx.fillRect(x, y, boxW, boxH);
-      ctx.strokeStyle = '#394b5e';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, y, boxW, boxH);
-
-      ctx.font = 'bold 11px monospace';
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText('CLASIFICACIÓN CX', x + 10, y + 16);
-
-      sorted.forEach((r, idx) => {
-        const rowY = y + 34 + idx * 18;
-        const isMe = r.id === playerId;
-        if (isMe) {
-          ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
-          ctx.fillRect(x + 6, rowY - 12, boxW - 12, 16);
-        }
-        ctx.fillStyle = r.ball;
-        ctx.beginPath(); ctx.arc(x + 34, rowY - 4, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 1; ctx.stroke();
-
-        ctx.fillStyle = isMe ? '#ffd166' : '#f3f6f9';
-        ctx.font = isMe ? 'bold 12px monospace' : '12px monospace';
-        ctx.fillText(`${idx + 1}º`, x + 12, rowY);
-        ctx.fillText(r.name, x + 46, rowY);
-
-        const status = r.finishedAt !== null
-          ? `${r.finishedAt.toFixed(1)}s`
-          : `V${Math.min(r.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillText(status, x + boxW - 52, rowY);
-      });
-      ctx.restore();
-    }
-
-    function updateHud() {
-      const p = riders[playerId];
-      if (!p) return;
-      document.getElementById('hudLap').textContent = `VUELTA ${Math.min(p.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
-      document.getElementById('hudTime').textContent = raceTime.toFixed(2) + 's';
-      const pos = [...riders].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === playerId) + 1;
-      document.getElementById('hudPos').textContent = `${pos}º`;
-    }
-
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.033, (now - last) / 1000);
-      last = now;
-      updatePhysics(dt);
-      drawTrack();
-      riders.forEach(drawRider);
-      drawLeaderboard();
-      updateHud();
-      requestAnimationFrame(loop);
-    }
-
-    window.addEventListener('keydown', e => {
-      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
-      if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
-      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
-    });
-    window.addEventListener('keyup', e => {
-      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
-      if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
-      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
-    });
-
-    document.querySelectorAll('.t-btn').forEach(btn => {
-      const k = btn.dataset.key;
-      const on = e => { e.preventDefault(); keys[k] = true; };
-      const off = e => { e.preventDefault(); keys[k] = false; };
-      btn.addEventListener('pointerdown', on);
-      btn.addEventListener('pointerup', off);
-      btn.addEventListener('pointercancel', off);
-      btn.addEventListener('pointerleave', off);
-    });
-
-    document.querySelectorAll('.rider-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.rider-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        playerId = Number(btn.dataset.id);
-        resetRace();
-      });
-    });
-
-    document.getElementById('restartBtn').addEventListener('click', resetRace);
-    document.getElementById('playAgainBtn').addEventListener('click', resetRace);
-
-    resetRace();
-    requestAnimationFrame(loop);
-  </script>
-</body>
-</html>
+      const boxW = 196
