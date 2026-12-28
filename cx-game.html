@@ -226,7 +226,7 @@
         x: a.x + idx * 14,
         y: a.y - 20 + idx * 20,
         vx: 0, vy: 0, angle: baseAngle, radius: 12,
-        lap: 1, seg: 0, progress: 0, finishedAt: null
+        lap: 1, seg: 0, progress: 0, finishedAt: null, stairsTimer: 0, stairsCooldown: false
       }));
       updateBestHud();
     }
@@ -254,6 +254,53 @@
         ctx.setLineDash([12, 12]);
         ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
         ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    // Calcula la línea de las vallas exteriores; sirve para dibujarlas y colisionar.
+    function getTrackFencePoints(side) {
+      return WAYPOINTS.map((p, i) => {
+        const prev = WAYPOINTS[(i - 1 + WAYPOINTS.length) % WAYPOINTS.length];
+        const next = WAYPOINTS[(i + 1) % WAYPOINTS.length];
+        const ax = p.x - prev.x, ay = p.y - prev.y;
+        const bx = next.x - p.x, by = next.y - p.y;
+        const al = Math.hypot(ax, ay) || 1, bl = Math.hypot(bx, by) || 1;
+        const n1x = -ay / al, n1y = ax / al;
+        const n2x = -by / bl, n2y = bx / bl;
+        let nx = n1x + n2x, ny = n1y + n2y;
+        const nl = Math.hypot(nx, ny) || 1;
+        nx /= nl; ny /= nl;
+        const denom = Math.max(0.45, Math.abs(nx * n1x + ny * n1y));
+        const offset = (TRACK_HALF_WIDTH + 12) / denom;
+        return { x: p.x + nx * offset * side, y: p.y + ny * offset * side };
+      });
+    }
+
+    function drawTrackFences() {
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const pts = getTrackFencePoints(side);
+        // Sombra y estructura de la valla.
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 9; ctx.stroke();
+        // Tramos alternos rojos y blancos, como las vallas de ciclocross.
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = i % 2 === 0 ? '#f8fafc' : '#dc2626';
+          ctx.lineWidth = 6; ctx.stroke();
+        }
+        // Postes verticales en cada punto del recorrido.
+        for (const p of pts) {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#f1f5f9'; ctx.fill();
+          ctx.strokeStyle = '#263238'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -299,6 +346,23 @@
         ctx.strokeStyle = '#442615'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.92; ctx.stroke();
       }
 
+      // Escaleras de ciclocross: travesaños visibles sobre la subida de Namur
+      {
+        const a = WAYPOINTS[8], b = WAYPOINTS[9];
+        const t = 0.48, sx = a.x + (b.x - a.x) * t, sy = a.y + (b.y - a.y) * t;
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+        ctx.save(); ctx.lineCap = 'butt';
+        for (let i = -4; i <= 4; i++) {
+          const ox = (b.x - a.x) / len * i * 7, oy = (b.y - a.y) / len * i * 7;
+          ctx.strokeStyle = '#21160f'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(sx + ox - nx * 37, sy + oy - ny * 37); ctx.lineTo(sx + ox + nx * 37, sy + oy + ny * 37); ctx.stroke();
+          ctx.strokeStyle = '#c9a477'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(sx + ox - nx * 35, sy + oy - ny * 35); ctx.lineTo(sx + ox + nx * 35, sy + oy + ny * 35); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       traceTrackPath();
       ctx.setLineDash([12, 14]);
       ctx.strokeStyle = 'rgba(255, 240, 200, 0.25)';
@@ -330,11 +394,32 @@
         ctx.fillRect(m.x - 5, m.y + i * 11 - 5, 10, 11);
       }
 
+      drawTrackFences();
       drawBarriers();
       ctx.restore();
     }
 
     function resolveBarrierCollisions(r) {
+      // Las vallas perimetrales son sólidas: ningún jugador puede atravesarlas.
+      for (const side of [-1, 1]) {
+        const pts = getTrackFencePoints(side);
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          const hit = distToSegment(r.x, r.y, a.x, a.y, b.x, b.y);
+          const minDist = r.radius + 5;
+          if (hit.dist < minDist) {
+            const nx = (r.x - hit.cx) / (hit.dist || 1);
+            const ny = (r.y - hit.cy) / (hit.dist || 1);
+            r.x = hit.cx + nx * minDist;
+            r.y = hit.cy + ny * minDist;
+            const dot = r.vx * nx + r.vy * ny;
+            if (dot < 0) {
+              r.vx -= 1.55 * dot * nx;
+              r.vy -= 1.55 * dot * ny;
+            }
+          }
+        }
+      }
       for (const b of BARRIERS) {
         const hit = distToSegment(r.x, r.y, b.x1, b.y1, b.x2, b.y2);
         const minDist = r.radius + 4;
@@ -350,6 +435,22 @@
           }
         }
       }
+      // Segunda protección: limita la posición respecto al eje del circuito.
+      // Evita que un jugador atraviese una valla por exceso de velocidad
+      // o por saltarse un segmento de colisión entre dos fotogramas.
+      const trackInfo = nearestTrackInfo(r.x, r.y);
+      const safeTrackRadius = TRACK_HALF_WIDTH + 12 - r.radius - 5;
+      if (trackInfo.dist > safeTrackRadius) {
+        const nx = (r.x - trackInfo.cx) / (trackInfo.dist || 1);
+        const ny = (r.y - trackInfo.cy) / (trackInfo.dist || 1);
+        r.x = trackInfo.cx + nx * safeTrackRadius;
+        r.y = trackInfo.cy + ny * safeTrackRadius;
+        const outwardSpeed = r.vx * nx + r.vy * ny;
+        if (outwardSpeed > 0) {
+          r.vx -= outwardSpeed * 1.65 * nx;
+          r.vy -= outwardSpeed * 1.65 * ny;
+        }
+      }
       r.x = Math.max(24, Math.min(W - 24, r.x));
       r.y = Math.max(24, Math.min(H - 24, r.y));
     }
@@ -359,6 +460,28 @@
 
       for (const r of riders) {
         const info = nearestTrackInfo(r.x, r.y);
+
+        // Todos los corredores desmontan automáticamente al entrar en las escaleras.
+        if (info.seg !== 8) r.stairsCooldown = false;
+        if (r.stairsTimer > 0) {
+          r.stairsTimer = Math.max(0, r.stairsTimer - dt);
+          const carrySpeed = 78;
+          r.vx = Math.cos(r.angle) * carrySpeed;
+          r.vy = Math.sin(r.angle) * carrySpeed;
+          r.x += r.vx * dt; r.y += r.vy * dt;
+          resolveBarrierCollisions(r);
+          const stairInfo = nearestTrackInfo(r.x, r.y);
+          r.seg = stairInfo.seg;
+          r.progress = (r.lap - 1) * WAYPOINTS.length + stairInfo.seg + stairInfo.t;
+          continue;
+        }
+        if (info.seg === 8 && info.t >= 0.34 && info.t <= 0.62 && !r.stairsCooldown) {
+          r.stairsTimer = 1.65;
+          r.stairsCooldown = true;
+          r.vx = Math.cos(r.angle) * 78; r.vy = Math.sin(r.angle) * 78;
+          continue;
+        }
+
         const onPuddle = inPuddle(r.x, r.y);
         const onSand = SAND_SEGMENTS.has(info.seg);
         const onClimb = CLIMB_SEGMENTS.has(info.seg);
@@ -453,6 +576,49 @@
       ctx.save();
       ctx.translate(r.x, r.y);
       ctx.rotate(r.angle);
+      if (r.stairsTimer > 0) {
+        // Corredor animado: zancada alterna, brazos y bicicleta levantada al hombro.
+        const run = Math.sin(raceTime * 15 + r.id * 1.7);
+        const run2 = Math.sin(raceTime * 15 + r.id * 1.7 + Math.PI);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+        // Piernas en movimiento y zapatillas.
+        ctx.strokeStyle = '#17212b'; ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(-2, 5); ctx.lineTo(-7 + run * 7, 12 + run2 * 5);
+        ctx.lineTo(-12 + run * 10, 17 + run2 * 7);
+        ctx.moveTo(2, 5); ctx.lineTo(7 + run2 * 7, 12 + run * 5);
+        ctx.lineTo(12 + run2 * 10, 17 + run * 7); ctx.stroke();
+        ctx.strokeStyle = '#f3f6f9'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-12 + run * 10, 17 + run2 * 7); ctx.lineTo(-16 + run * 10, 17 + run2 * 7);
+        ctx.moveTo(12 + run2 * 10, 17 + run * 7); ctx.lineTo(16 + run2 * 10, 17 + run * 7); ctx.stroke();
+
+        // Tronco inclinado y maillot.
+        ctx.fillStyle = r.ball; ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(6, -8); ctx.lineTo(7, 6); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (r.stripe === 'rainbow') {
+          ['#0055a4','#e11d2a','#111111','#facc15','#16a34a'].forEach((c,i) => { ctx.fillStyle=c; ctx.fillRect(-5, -6+i*2.1, 10, 1.5); });
+        }
+        // Cabeza y casco.
+        ctx.fillStyle = '#e8b58c'; ctx.beginPath(); ctx.arc(1, -12, 5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = r.helmet; ctx.beginPath(); ctx.arc(1, -14, 5.2, Math.PI, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#17212b'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(-4, -5); ctx.lineTo(-9 + run2*2, -1); ctx.lineTo(-7, 2);
+        ctx.moveTo(5, -5); ctx.lineTo(9 + run*2, -2); ctx.lineTo(8, 1); ctx.stroke();
+
+        // Bicicleta levantada por encima del hombro, coloreada como el maillot.
+        ctx.save(); ctx.translate(-1, -27); ctx.rotate(-0.18 + run * 0.035);
+        ctx.strokeStyle = '#101820'; ctx.lineWidth = 5; ctx.beginPath();
+        ctx.arc(-12, 0, 6, 0, Math.PI*2); ctx.arc(12, 0, 6, 0, Math.PI*2); ctx.stroke();
+        ctx.strokeStyle = r.ball; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(-5,-10); ctx.lineTo(4,0); ctx.lineTo(-12,0);
+        ctx.moveTo(4,0); ctx.lineTo(12,0); ctx.lineTo(7,-11); ctx.lineTo(-5,-10); ctx.stroke();
+        ctx.strokeStyle = '#dbe4ec'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-5,-10); ctx.lineTo(7,-11); ctx.moveTo(7,-11); ctx.lineTo(12,0); ctx.stroke();
+        ctx.restore();
+        ctx.restore(); return;
+      }
       ctx.fillStyle = '#14181d';
       ctx.fillRect(-22, -3, 10, 6);
       ctx.fillRect(12, -3, 10, 6);
