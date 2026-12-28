@@ -72,6 +72,7 @@
           <button class="rider-btn active" data-id="0">Arcoíris</button>
           <button class="rider-btn" data-id="1">Pinarello RB</button>
           <button class="rider-btn" data-id="2">Avispa RB</button>
+          <button class="rider-btn" data-id="3">FelipOrt</button>
         </div>
         <button class="btn" id="restartBtn">Reiniciar</button>
       </div>
@@ -171,10 +172,13 @@
     const PLANKS_ZONE = { x: 375, y: 335, w: 120, h: 52 };
 
     const RIDERS_CFG = [
-      { name: 'Arcoíris',    ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
-      { name: 'Pinarello RB', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
-      { name: 'Avispa RB',    ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' }
-    ];
+    const RIDERS_CFG = [
+  { name: 'Arcoíris',    ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
+  { name: 'Pinarello RB', ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
+  { name: 'Avispa RB',    ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
+  { name: 'FelipOrt',     ball: '#f97316', helmet: '#10224c', rbHelmet: false, stripe: 'wasp' }
+];
+
 
     let playerId = 0, riders = [], raceTime = 0, finished = false;
     let bestTime = Number(localStorage.getItem('klassiekers_cx_best') || 0) || null;
@@ -483,8 +487,7 @@
         if (b.finishedAt !== null) return 1;
         return b.progress - a.progress;
       });
-
-      const boxW = 196, boxH = 88, x = W - boxW - 14, y = 14;
+     const boxW = 196, boxH = 108, x = W - boxW - 14, y = 14;
       ctx.save();
       ctx.fillStyle = 'rgba(12, 17, 22, 0.84)';
       ctx.fillRect(x, y, boxW, boxH);
