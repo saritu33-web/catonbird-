@@ -102,43 +102,248 @@
   </div>
 
   <script>
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height;
+    (function () {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
 
-    const WAYPOINTS = [
-      { x: 560, y: 472 }, // 0: Meta
-      { x: 240, y: 472 }, // 1: Recta inferior
-      { x: 105, y: 445 }, // 2: Entrada barro izquierdo
-      { x: 105, y: 270 }, // 3: Curva barro
-      { x: 145, y: 120 }, // 4: Entrada escaleras
-      { x: 320, y: 112 }, // 5: Inicio escalera 3D
-      { x: 540, y: 104 }, // 6: Coronación escalera 3D
-      { x: 700, y: 145 }, // 7: Giro superior
-      { x: 675, y: 275 }, // 8: Bajada hacia recta central
-      { x: 430, y: 315 }, // 9: Tablones
-      { x: 760, y: 335 }, // 10: Giro derecha
-      { x: 875, y: 390 }, // 11: Entrada meta
-      { x: 825, y: 472 }  // 12: Cierre vuelta
-    ];
+      function showFatalError(msg, line) {
+        ctx.save();
+        ctx.fillStyle = '#140b0d';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#ff6b6b';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText('ERROR EN ESCALERAS 3D', 28, 54);
+        ctx.fillStyle = '#f3f6f9';
+        ctx.font = '14px monospace';
+        ctx.fillText(String(msg || 'Error desconocido').slice(0, 100), 28, 86);
+        if (line) ctx.fillText('Línea: ' + line, 28, 114);
+        ctx.restore();
+      }
 
-    const BARRIERS = [
-      { x1: 95,  y1: 520, x2: 855, y2: 520 },
-      { x1: 230, y1: 422, x2: 795, y2: 422 },
-      { x1: 56,  y1: 125, x2: 56,  y2: 485 },
-      { x1: 56,  y1: 125, x2: 145, y2: 58  },
-      { x1: 145, y1: 58,  x2: 675, y2: 58  },
-      { x1: 155, y1: 162, x2: 615, y2: 162 },
-      { x1: 675, y1: 58,  x2: 755, y2: 155 },
-      { x1: 755, y1: 155, x2: 735, y2: 285 },
-      { x1: 385, y1: 268, x2: 635, y2: 252 },
-      { x1: 405, y1: 368, x2: 825, y2: 368 },
-      { x1: 825, y1: 368, x2: 922, y2: 445 },
-      { x1: 922, y1: 445, x2: 855, y2: 520 }
-    ];
+      window.addEventListener('error', (e) => showFatalError(e.message, e.lineno));
 
-    const TRACK_HALF_WIDTH = 44;
-    const LAPS_TO_WIN = 3;
+      const WAYPOINTS = [
+        { x: 560, y: 472 },
+        { x: 240, y: 472 },
+        { x: 105, y: 445 },
+        { x: 105, y: 270 },
+        { x: 145, y: 120 },
+        { x: 320, y: 112 },
+        { x: 540, y: 104 },
+        { x: 700, y: 145 },
+        { x: 675, y: 275 },
+        { x: 430, y: 315 },
+        { x: 760, y: 335 },
+        { x: 875, y: 390 },
+        { x: 825, y: 472 }
+      ];
 
-    const STAIRS_ZONE = {
-      x: 285, y: 78, w: 300, h: 70
+      const BARRIERS = [
+        { x1: 95,  y1: 520, x2: 855, y2: 520 },
+        { x1: 230, y1: 422, x2: 795, y2: 422 },
+        { x1: 56,  y1: 125, x2: 56,  y2: 485 },
+        { x1: 56,  y1: 125, x2: 145, y2: 58  },
+        { x1: 145, y1: 58,  x2: 675, y2: 58  },
+        { x1: 155, y1: 162, x2: 615, y2: 162 },
+        { x1: 675, y1: 58,  x2: 755, y2: 155 },
+        { x1: 755, y1: 155, x2: 735, y2: 285 },
+        { x1: 385, y1: 268, x2: 635, y2: 252 },
+        { x1: 405, y1: 368, x2: 825, y2: 368 },
+        { x1: 825, y1: 368, x2: 922, y2: 445 },
+        { x1: 922, y1: 445, x2: 855, y2: 520 }
+      ];
+
+      const TRACK_HALF_WIDTH = 44;
+      const LAPS_TO_WIN = 3;
+
+      const STAIRS_ZONE = {
+        x: 285, y: 78, w: 300, h: 70,
+        steps: 11,
+        liftPerStep: 1.5,
+        dir: 'right'
+      };
+
+      const MUD_SEGMENTS = new Set([2, 3]);
+      const PLANKS_ZONE  = { x: 475, y: 285, w: 118, h: 52 };
+      const PUDDLES = [
+        { x: 185, y: 472, rx: 28, ry: 11 },
+        { x: 710, y: 332, rx: 30, ry: 11 }
+      ];
+
+      const RIDERS_CFG = [
+        { name: 'MVDP',     ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
+        { name: 'TPID',     ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
+        { name: 'WVAE',     ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
+        { name: 'FelipOrt', ball: '#f97316', helmet: '#10224c', rbHelmet: false, stripe: 'wasp' }
+      ];
+
+      let bestTime = null;
+      try {
+        bestTime = Number(localStorage.getItem('klassiekers_cx_escaleras_best') || 0) || null;
+      } catch (_) {
+        bestTime = null;
+      }
+
+      let playerId = 0, riders = [], raceTime = 0, finished = false;
+      const keys = { up: false, down: false, left: false, right: false };
+
+      function distToSegment(px, py, ax, ay, bx, by) {
+        const vx = bx - ax, vy = by - ay;
+        const len2 = vx * vx + vy * vy || 1;
+        const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2));
+        const cx = ax + t * vx, cy = ay + t * vy;
+        return { dist: Math.hypot(px - cx, py - cy), t, cx, cy };
+      }
+
+      function nearestTrackInfo(x, y) {
+        let best = { dist: Infinity, seg: 0, cx: x, cy: y, t: 0 };
+        for (let i = 0; i < WAYPOINTS.length; i++) {
+          const a = WAYPOINTS[i], b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
+          const res = distToSegment(x, y, a.x, a.y, b.x, b.y);
+          if (res.dist < best.dist) best = { ...res, seg: i };
+        }
+        return best;
+      }
+
+      function getStairsFactor(x, y) {
+        const s = STAIRS_ZONE;
+        if (x < s.x || x > s.x + s.w || y < s.y - 25 || y > s.y + s.h + 10) return 0;
+        const t = Math.max(0, Math.min(1, (x - s.x) / s.w));
+        return s.dir === 'left' ? 1 - t : t;
+      }
+
+      function inPuddle(x, y) {
+        return PUDDLES.some(p => ((x - p.x) ** 2) / (p.rx ** 2) + ((y - p.y) ** 2) / (p.ry ** 2) <= 1);
+      }
+
+      function inRect(x, y, r) {
+        return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+      }
+
+      function updateBestHud() {
+        document.getElementById('hudBest').textContent = 'RÉCORD: ' + (bestTime ? bestTime.toFixed(2) + 's' : '--');
+      }
+
+      function resetRace() {
+        raceTime = 0; finished = false;
+        document.getElementById('overlay').classList.remove('show');
+        const a = WAYPOINTS[0], b = WAYPOINTS[1];
+        const baseAngle = Math.atan2(b.y - a.y, b.x - a.x);
+
+        riders = RIDERS_CFG.map((cfg, idx) => ({
+          id: idx, ...cfg,
+          x: a.x + idx * 14,
+          y: a.y - 20 + idx * 16,
+          vx: 0, vy: 0, angle: baseAngle, radius: 12,
+          lap: 1, seg: 0, progress: 0, finishedAt: null
+        }));
+        updateBestHud();
+      }
+
+      function traceTrackPath() {
+        ctx.beginPath();
+        WAYPOINTS.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+      }
+
+      function drawBarriers() {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const b of BARRIERS) {
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.lineWidth = 11;
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1 + 3); ctx.lineTo(b.x2, b.y2 + 3); ctx.stroke();
+
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 7;
+          ctx.setLineDash([12, 12]);
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      function drawStairs3D() {
+        const { x, y, w, h, steps, liftPerStep } = STAIRS_ZONE;
+        const stepW = w / steps;
+        const maxLift = (steps - 1) * liftPerStep;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.fillRect(x - 4, y + 10, w + 8, h);
+
+        for (let i = 0; i < steps; i++) {
+          const sx = x + i * stepW;
+          const lift = i * liftPerStep;
+
+          ctx.fillStyle = '#473123';
+          ctx.fillRect(sx, y + h - lift - 8, stepW + 1, 14);
+
+          ctx.fillStyle = i % 2 === 0 ? '#a8845c' : '#94714c';
+          ctx.fillRect(sx, y - lift, stepW + 1, h - 6);
+
+          ctx.fillStyle = '#f3e1be';
+          ctx.fillRect(sx, y - lift, stepW + 1, 3);
+        }
+
+        ctx.strokeStyle = '#231810';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y - maxLift, w, h + maxLift);
+
+        ctx.fillStyle = '#ffe082';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('ESCALERAS 3D', x + 12, y - maxLift - 8);
+        ctx.restore();
+      }
+
+      function drawTrack() {
+        ctx.fillStyle = '#3b7a1e';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#458a24';
+        for (let y = 12; y < H; y += 26) {
+          for (let x = 12; x < W; x += 34) {
+            ctx.fillRect((x + (y % 52 === 0 ? 12 : 0)) % W, y, 6, 2);
+          }
+        }
+
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        traceTrackPath();
+        ctx.strokeStyle = '#231810';
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 14;
+        ctx.stroke();
+
+        traceTrackPath();
+        ctx.strokeStyle = '#d9d9d9';
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 8;
+        ctx.stroke();
+
+        traceTrackPath();
+        ctx.strokeStyle = '#6f4e37';
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2;
+        ctx.stroke();
+
+        for (const segIdx of MUD_SEGMENTS) {
+          const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = '#442615'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.9; ctx.stroke();
+        }
+
+        traceTrackPath();
+        ctx.setLineDash([12, 14]);
+        ctx.strokeStyle = 'rgba(255, 240, 200, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawStairs3D();
+
+        ctx.fillStyle = '#8b5a2b';
+        ctx.fillRect(PLANKS_ZONE.x
