@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KLASSIEKERS CX — Circuito Retro</title>
+  <title>KLASSIEKERS CX — Namur 2025 · Afición familiar</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -18,7 +18,19 @@
       background: #141c24; border: 1px solid #273544; border-radius: 10px; padding: 8px 12px; font-size: 13px;
     }
     .hud-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .dirt-section { display: flex; flex-direction: column; gap: 3px; }
+    .dirt-label { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #d6c3a5; text-transform: uppercase; line-height: 1; }
+    .dirt-hud { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; color: #d6c3a5; }
+    .dirt-meter { width: 92px; height: 9px; border: 1px solid #6b5438; border-radius: 8px; overflow: hidden; background: #202a32; }
+    .dirt-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#9a7548,#5b351d); transition: width .15s; }
     .tag { font-weight: 700; letter-spacing: 0.04em; color: #ffd166; }
+    .dirt-all { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+    .dirt-card { display:flex; align-items:center; gap:5px; padding:4px 6px; border:1px solid #394b5e; border-radius:7px; background:#101820; font-size:10px; font-weight:700; color:#e2e8f0; }
+    .dirt-card .dirt-meter { width:48px; height:7px; }
+    .dirt-card.dirty-max { border-color:#ef4444; color:#fecaca; }
+    .dirt-toast { position:absolute; left:50%; top:16px; transform:translateX(-50%); display:none; z-index:3; padding:10px 18px; border:2px solid #fbbf24; border-radius:10px; background:rgba(20,28,36,.96); color:#fff; font-weight:900; font-size:18px; text-align:center; box-shadow:0 5px 24px #0009; }
+    .dirt-toast.show { display:block; animation:toastPop .25s ease-out; }
+    @keyframes toastPop { from { transform:translate(-50%,-10px) scale(.9); opacity:.2; } to { transform:translate(-50%,0) scale(1); opacity:1; } }
     .rider-select { display: flex; gap: 6px; align-items: center; }
     .rider-btn {
       border: 1px solid #394b5e; background: #1d2732; color: #fff;
@@ -48,8 +60,13 @@
       background: #1a242f; color: #fff; font-size: 20px; font-weight: 700; touch-action: none;
     }
     .t-btn.go { width: 84px; background: #1e4d2b; border-color: #3da35d; font-size: 14px; }
+    .t-btn.jump { width: 76px; background:#795420; border-color:#d4a84d; font-size:14px; }
     .t-btn.brk { width: 72px; background: #4d2222; border-color: #a33d3d; font-size: 14px; }
     @media (pointer: coarse), (max-width: 820px) { .touch-controls { display: flex; } }
+    @media (max-width: 540px) {
+      .touch-controls, .touch-pad { gap:4px; }
+      .t-btn, .t-btn.go, .t-btn.brk, .t-btn.jump { width:clamp(48px,16vw,76px); font-size:12px; }
+    }
     @media (max-width: 820px) {
       .wrap { max-width: 100vw; width: 100vw; padding: 4px; gap: 4px; }
       .stage { border-radius: 0; border-left: 0; border-right: 0; }
@@ -66,21 +83,29 @@
         <span id="hudTime">00.00s</span>
         <span id="hudPos">1º</span>
         <span id="hudBest">RÉCORD: --</span>
+        <span class="tag" id="hudSector">CIUDADELA DE NAMUR</span>
+        <span id="hudSlope">Pendiente: 0%</span>
+        <span class="tag" id="hudJump" role="status"></span>
+        <div class="dirt-section">
+          <span class="dirt-label">SUCIEDAD</span>
+          <div class="dirt-all" id="dirtAll" aria-label="Suciedad de todos los corredores"></div>
+        </div>
       </div>
       <div class="hud-group">
-         <div class="rider-select" id="riderSelect">
+        <div class="rider-select" id="riderSelect">
           <button class="rider-btn active" data-id="0">MVDP</button>
           <button class="rider-btn" data-id="1">TPID</button>
           <button class="rider-btn" data-id="2">WVAE</button>
           <button class="rider-btn" data-id="3">FelipOrt</button>
         </div>
-
         <button class="btn" id="restartBtn">Reiniciar</button>
+        <span style="font-size:11px;color:#aab8c6">← → girar · ↑ extra · ↓ freno · ESPACIO saltar</span>
       </div>
     </div>
 
     <div class="stage">
       <canvas id="game" width="960" height="540"></canvas>
+      <div class="dirt-toast" id="dirtToast" role="status">¡CAMBIO DE BICI!</div>
       <div class="overlay" id="overlay">
         <h2 id="overlayTitle">¡META!</h2>
         <p id="overlayText"></p>
@@ -96,94 +121,156 @@
       <div class="touch-pad">
         <button class="t-btn brk" data-key="down">FRENO</button>
         <button class="t-btn go" data-key="up">EXTRA</button>
+        <button class="t-btn jump" data-key="jump">SALTAR</button>
       </div>
     </div>
   </div>
 
   <script>
     const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height;
+    const screenCtx=canvas.getContext('2d');
+    let ctx=screenCtx;
+    const VIEW_W=canvas.width, VIEW_H=canvas.height, W=3360, H=3700;
 
+    function drawRoundRect(x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // Trazado adaptado del plano de referencia, a escala de juego.
+    const mapPoint=(x,y)=>({x:(x-242)*8+95,y:(y-72)*8.3+90});
     const WAYPOINTS = [
-      { x: 560, y: 472 }, // Meta
-      { x: 250, y: 472 },
-      { x: 105, y: 435 },
-      { x: 95,  y: 310 },
-      { x: 185, y: 245 },
-      { x: 110, y: 150 },
-      { x: 185, y: 78  },
-      { x: 350, y: 78  },
-      { x: 475, y: 145 }, // Entrada Namur
-      { x: 640, y: 92  }, // Cresta Namur
-      { x: 820, y: 108 },
-      { x: 882, y: 215 },
-      { x: 820, y: 315 },
-      { x: 660, y: 295 },
-      { x: 605, y: 375 },
-      { x: 855, y: 395 },
-      { x: 855, y: 472 },
-      { x: 690, y: 472 }
+      { x: 3039.0, y: 1359.9 },
+      { x: 2655.0, y: 928.3 },
+      { x: 2855.0, y: 679.3 },
+      { x: 2807.0, y: 488.4 },
+      { x: 2623.0, y: 189.6 },
+      { x: 2455.0, y: 305.8 },
+      { x: 2311.0, y: 422.0 },
+      { x: 2327.0, y: 471.8 },
+      { x: 2287.0, y: 579.7 },
+      { x: 2207.0, y: 646.1 },
+      { x: 2087.0, y: 720.8 },
+      { x: 2007.0, y: 754.0 },
+      { x: 1879.0, y: 687.6 },
+      { x: 1775.0, y: 770.6 },
+      { x: 1735.0, y: 1069.4 },
+      { x: 1359.0, y: 1260.3 },
+      { x: 1247.0, y: 1260.3 },
+      { x: 1447.0, y: 1119.2 },
+      { x: 1471.0, y: 1052.8 },
+      { x: 559.0, y: 1144.1 },
+      { x: 223.0, y: 1202.2 },
+      { x: 639.0, y: 1393.1 },
+      { x: 1631.0, y: 1343.3 },
+      { x: 1639.0, y: 1401.4 },
+      { x: 1583.0, y: 1451.2 },
+      { x: 1447.0, y: 1550.8 },
+      { x: 1287.0, y: 1642.1 },
+      { x: 1223.0, y: 1691.9 },
+      { x: 1319.0, y: 1758.3 },
+      { x: 1679.0, y: 1476.1 },
+      { x: 2239.0, y: 903.4 },
+      { x: 2527.0, y: 546.5 },
+      { x: 2679.0, y: 654.4 },
+      { x: 2543.0, y: 911.7 },
+      { x: 2479.0, y: 978.1 },
+      { x: 2527.0, y: 1027.9 },
+      { x: 2439.0, y: 1086.0 },
+      { x: 2511.0, y: 1169.0 },
+      { x: 2575.0, y: 1160.7 },
+      { x: 2615.0, y: 1110.9 },
+      { x: 2671.0, y: 1202.2 },
+      { x: 2303.0, y: 1525.9 },
+      { x: 1975.0, y: 1426.3 },
+      { x: 1719.0, y: 1642.1 },
+      { x: 1471.0, y: 1841.3 },
+      { x: 1279.0, y: 1857.9 },
+      { x: 1031.0, y: 1824.7 },
+      { x: 1191.0, y: 1974.1 },
+      { x: 1471.0, y: 1957.5 },
+      { x: 1527.0, y: 2032.2 },
+      { x: 1479.0, y: 2106.9 },
+      { x: 1327.0, y: 2131.8 },
+      { x: 1239.0, y: 2214.8 },
+      { x: 1343.0, y: 2248.0 },
+      { x: 1471.0, y: 2214.8 },
+      { x: 1399.0, y: 2355.9 },
+      { x: 1335.0, y: 2480.4 },
+      { x: 1383.0, y: 2629.8 },
+      { x: 1471.0, y: 2721.1 },
+      { x: 1583.0, y: 2787.5 },
+      { x: 1679.0, y: 2804.1 },
+      { x: 1799.0, y: 2862.2 },
+      { x: 1903.0, y: 2853.9 },
+      { x: 2015.0, y: 2804.1 },
+      { x: 2039.0, y: 2853.9 },
+      { x: 1935.0, y: 2953.5 },
+      { x: 1767.0, y: 3011.6 },
+      { x: 1623.0, y: 3019.9 },
+      { x: 1559.0, y: 2928.6 },
+      { x: 1551.0, y: 3102.9 },
+      { x: 1583.0, y: 3260.6 },
+      { x: 1711.0, y: 3517.9 },
+      { x: 1767.0, y: 3567.7 },
+      { x: 1831.0, y: 3534.5 },
+      { x: 1959.0, y: 3227.4 },
+      { x: 2391.0, y: 2729.4 },
+      { x: 2327.0, y: 2654.7 },
+      { x: 2607.0, y: 2322.7 },
+      { x: 2303.0, y: 1691.9 },
+      { x: 2767.0, y: 1243.7 },
+      { x: 3071.0, y: 1542.5 },
+      { x: 3143.0, y: 1534.2 },
+      { x: 3151.0, y: 1467.8 }
     ];
+    const TRACK_HALF_WIDTH=30, LAPS_TO_WIN=3;
+    const STAIR_SEG=30, PIT_SEG=78, BUMP_SEG=74;
+    const SAND_SEGMENTS=new Set([57,58,59]);
+    const MUD_SEGMENTS=new Set([46,47,48,49,50,51,52,53,54,55,56]);
+    const OFFCAMBER_SEGMENTS=new Set([50,51,52,53,54,55,56,57,58,59,60]);
+    const COBBLE_SEGMENTS=new Set([21]);
+    const CLIMB_SEGMENTS=new Set([29,30,31]);
+    const PUDDLES=[
+      [14,.42,26,10],[21,.28,31,11],[21,.76,26,10],[30,.18,25,10],
+      [56,.52,27,11],[57,.32,23,10],[70,.6,19,11],[74,.58,27,12],[78,.22,25,11]
+    ].map(([i,t,rx,ry])=>{const a=WAYPOINTS[i],b=WAYPOINTS[i+1];return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,rx,ry};});
+    const pitA=WAYPOINTS[PIT_SEG],pitB=WAYPOINTS[PIT_SEG+1];
+    const pitLength=Math.hypot(pitB.x-pitA.x,pitB.y-pitA.y);
+    const pitNX=-(pitB.y-pitA.y)/pitLength,pitNY=(pitB.x-pitA.x)/pitLength;
+    function pitPoint(t,lateral=0){
+      return {x:pitA.x+(pitB.x-pitA.x)*t+pitNX*lateral,y:pitA.y+(pitB.y-pitA.y)*t+pitNY*lateral};
+    }
+    function pitMetrics(x,y){
+      const q=distToSegment(x,y,pitA.x,pitA.y,pitB.x,pitB.y);
+      return {t:q.t, lateral:(x-q.cx)*pitNX+(y-q.cy)*pitNY};
+    }
+    function pitOffset(t){return 60*smooth((t-.05)/.19)*smooth((.95-t)/.19);}
+    function pitBoxContains(x,y){
+      const q=pitMetrics(x,y);
+      return q.t>.35&&q.t<.65&&q.lateral>35&&q.lateral<85;
+    }
 
-    // Barreras rojas/blancas siguiendo el trazado marcado en la captura
-    const BARRIERS = [
-      // Recta inferior (exterior y borde interior de meta)
-      { x1: 277, y1: 520, x2: 535, y2: 520 },
-      { x1: 583, y1: 520, x2: 833, y2: 520 },
-      { x1: 312, y1: 422, x2: 792, y2: 422 },
-
-      // Lateral izquierdo y curva de arena (conservando tu tramo ajustado)
-      { x1: 55,  y1: 293, x2: 82,  y2: 474 },
-      { x1: 62,  y1: 292, x2: 105, y2: 165 }, // Conecta ambas vallas
-      { x1: 90,  y1: 100, x2: 110, y2: 200 },
-      { x1: 212, y1: 26,  x2: 367, y2: 26  },
-      { x1: 142, y1: 280, x2: 246, y2: 280 },
-      { x1: 149, y1: 329, x2: 211, y2: 419 },
-
-      // Subida y cresta de Namur
-      { x1: 482, y1: 88,  x2: 638, y2: 41  },
-      { x1: 653, y1: 42,  x2: 742, y2: 48  },
-      { x1: 867, y1: 94,  x2: 928, y2: 211 },
-
-      // Chicanes interiores y tablones
-      { x1: 562, y1: 179, x2: 721, y2: 197 },
-      { x1: 727, y1: 203, x2: 737, y2: 279 },
-      { x1: 582, y1: 250, x2: 716, y2: 269 },
-      { x1: 342, y1: 397, x2: 492, y2: 335 },
-      { x1: 782, y1: 334, x2: 900, y2: 345 },
-
-      // Exterior derecho
-      { x1: 928, y1: 216, x2: 913, y2: 355 },
-      { x1: 823, y1: 389, x2: 906, y2: 417 }
-    ];
-
-    const TRACK_HALF_WIDTH = 44;
-    const LAPS_TO_WIN = 3;
-
-    const PUDDLES = [
-      { x: 220, y: 472, rx: 34, ry: 12 },
-      { x: 745, y: 102, rx: 36, ry: 12 },
-      { x: 635, y: 335, rx: 30, ry: 11 },
-      { x: 785, y: 472, rx: 34, ry: 12 }
-    ];
-
-    const SAND_SEGMENTS = new Set([4, 5, 6]);
-    const CLIMB_SEGMENTS = new Set([8, 9]);
-    const PLANKS_ZONE = { x: 375, y: 335, w: 120, h: 52 };
-
-      const RIDERS_CFG = [
+    const RIDERS_CFG = [
       { name: 'MVDP',     ball: '#f5f7fa', helmet: '#ffffff', rbHelmet: false, stripe: 'rainbow' },
       { name: 'TPID',     ball: '#1546b8', helmet: '#10224c', rbHelmet: true,  stripe: 'pinarello' },
       { name: 'WVAE',     ball: '#f3c614', helmet: '#10224c', rbHelmet: true,  stripe: 'wasp' },
       { name: 'FelipOrt', ball: '#f97316', helmet: '#10224c', rbHelmet: false, stripe: 'wasp' }
     ];
 
-
-
     let playerId = 0, riders = [], raceTime = 0, finished = false;
-    let bestTime = Number(localStorage.getItem('klassiekers_cx_best') || 0) || null;
+    let dirtToastTimer = null;
+    let cameraX=0,cameraY=0;
+    let bestTime = Number(localStorage.getItem('klassiekers_cx_namur2025_saltos_aleatorios_best') || 0) || null;
     const keys = { up: false, down: false, left: false, right: false };
+    const JUMP_DURATION=.90, FALL_DURATION=3, TIMBER_CONTACT=39;
+    let jumpQueued=false;
 
     function distToSegment(px, py, ax, ay, bx, by) {
       const vx = bx - ax, vy = by - ay;
@@ -193,22 +280,79 @@
       return { dist: Math.hypot(px - cx, py - cy), t, cx, cy };
     }
 
-    function nearestTrackInfo(x, y) {
-      let best = { dist: Infinity, seg: 0, cx: x, cy: y, t: 0 };
-      for (let i = 0; i < WAYPOINTS.length; i++) {
-        const a = WAYPOINTS[i], b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
-        const res = distToSegment(x, y, a.x, a.y, b.x, b.y);
-        if (res.dist < best.dist) best = { ...res, seg: i };
+    // Ruta cerrada con curvas redondeadas y distancia acumulada:
+    // cada corredor avanza por todos los tramos en orden, sin saltarse la chicane.
+    const ROUTE = [];
+    function addRoutePoint(x, y, seg) {
+      const prev = ROUTE[ROUTE.length - 1];
+      const d = prev ? prev.d + Math.hypot(x - prev.x, y - prev.y) : 0;
+      if (!prev || d > prev.d + 0.001) ROUTE.push({ x, y, seg, d });
+    }
+    function towards(a, b, distance) {
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const t = Math.min(0.40, distance / len);
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    addRoutePoint(WAYPOINTS[0].x, WAYPOINTS[0].y, 0);
+    for (let i = 1; i < WAYPOINTS.length; i++) {
+      const p = WAYPOINTS[i];
+      const entry = towards(p, WAYPOINTS[i - 1], 30);
+      const exit = towards(p, WAYPOINTS[(i + 1) % WAYPOINTS.length], 30);
+      addRoutePoint(entry.x, entry.y, i - 1);
+      for (let k = 1; k <= 16; k++) {
+        const t = k / 16, u = 1 - t;
+        addRoutePoint(u*u*entry.x + 2*u*t*p.x + t*t*exit.x,
+          u*u*entry.y + 2*u*t*p.y + t*t*exit.y, t < 0.5 ? i - 1 : i);
       }
-      return best;
+    }
+    addRoutePoint(WAYPOINTS[0].x, WAYPOINTS[0].y, WAYPOINTS.length - 1);
+    const ROUTE_LENGTH = ROUTE[ROUTE.length - 1].d;
+
+    function routeAt(distance) {
+      const d = ((distance % ROUTE_LENGTH) + ROUTE_LENGTH) % ROUTE_LENGTH;
+      let lo = 0, hi = ROUTE.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (ROUTE[mid].d <= d) lo = mid; else hi = mid;
+      }
+      const a = ROUTE[lo], b = ROUTE[hi], t = (d - a.d) / (b.d - a.d);
+      return { x: a.x + (b.x-a.x)*t, y: a.y + (b.y-a.y)*t,
+        seg: b.seg, angle: Math.atan2(b.y-a.y,b.x-a.x) };
+    }
+    const smooth = t => { t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); };
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    function riderPosition(r, distance) {
+      const p = routeAt(distance);
+      // Interpolación lateral limitada a 14px: fuera del alcance de las vallas.
+      const prev = routeAt(distance - 4), next = routeAt(distance + 4);
+      p.angle = Math.atan2(next.y-prev.y,next.x-prev.x);
+      let offset=r.lane;
+      if(r.inPit&&p.seg===PIT_SEG){
+        const q=pitMetrics(p.x,p.y),o=pitOffset(q.t);
+        offset=offset*(1-o/60)+o;
+      }
+      return { x: p.x - Math.sin(p.angle)*offset,
+        y: p.y + Math.cos(p.angle)*offset, seg: p.seg, angle: p.angle };
     }
 
     function inPuddle(x, y) {
-      return PUDDLES.some(p => ((x - p.x) ** 2) / (p.rx ** 2) + ((y - p.y) ** 2) / (p.ry ** 2) <= 1);
+      return PUDDLES.some(p => ((x - p.x) ** 2) / ((p.rx + 5) ** 2) + ((y - p.y) ** 2) / ((p.ry + 5) ** 2) <= 1);
     }
 
     function inRect(x, y, r) {
       return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+    }
+
+    function showBikeChange(r, reason = 'BOXES') {
+      const toast = document.getElementById('dirtToast');
+      toast.textContent = `¡${r.name}: CAMBIO DE BICI (${reason})!`;
+      toast.classList.add('show');
+      clearTimeout(dirtToastTimer);
+      dirtToastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      r.dirt = 0;
+      r.pitCooldown = 2.5;
+      r.puddleContact = true;
     }
 
     function updateBestHud() {
@@ -216,373 +360,1092 @@
     }
 
     function resetRace() {
-      raceTime = 0; finished = false;
+      raceTime = 0; finished = false; jumpQueued=false; cameraX=clamp(WAYPOINTS[0].x-VIEW_W*.5,0,W-VIEW_W);cameraY=clamp(WAYPOINTS[0].y-VIEW_H*.5,0,H-VIEW_H);
       document.getElementById('overlay').classList.remove('show');
-      const a = WAYPOINTS[0], b = WAYPOINTS[1];
-      const baseAngle = Math.atan2(b.y - a.y, b.x - a.x);
-
-      riders = RIDERS_CFG.map((cfg, idx) => ({
-        id: idx, ...cfg,
-        x: a.x + idx * 14,
-        y: a.y - 20 + idx * 20,
-        vx: 0, vy: 0, angle: baseAngle, radius: 12,
-        lap: 1, seg: 0, progress: 0, finishedAt: null, stairsTimer: 0, stairsCooldown: false
-      }));
+      document.getElementById('dirtToast').classList.remove('show');
+      // Dos filas de salida: los cuatro corredores no se superponen.
+      riders=RIDERS_CFG.map((cfg,idx)=>{
+        const distance=idx<2?0:-44,lane=idx%2===0?-12:12;
+        const start=routeAt(distance);
+        return {id:idx,...cfg,x:start.x-Math.sin(start.angle)*lane,
+          y:start.y+Math.cos(start.angle)*lane,distance,mudTimer:0,lane,speed:0,
+          inPit:false,pitChanged:false,vx:0,vy:0,angle:start.angle,radius:10,
+          lap:1,seg:start.seg,progress:0,finishedAt:null,stairsTimer:0,stairsStyle:null,
+          stairsCooldown:false,dirt:0,puddleContact:false,pitCooldown:0,
+          jumpTimer:0,jumpStyle:null,fallTimer:0,falls:0,timberCrossing:false,timberCleared:false};
+      });
       updateBestHud();
     }
 
-    function traceTrackPath() {
+    // Relieve tridimensional local. Las coordenadas físicas conservan el
+    // mismo circuito; solamente se proyecta la altura sobre la pantalla.
+    const HILLS=[
+      [548,124,340,330,116],  // Cresta y escaleras
+      [460,201,420,340,65],   // Talud superior
+      [392,365,435,510,110],  // Ladera del bosque
+      [444,421,440,385,68],   // Lazo inferior
+      [490,290,380,485,62]    // Meseta de la ciudadela
+    ].map(([x,y,rx,ry,h])=>({...mapPoint(x,y),rx,ry,h}));
+    function namurHeight(x,y){
+      let z=0;
+      for(const h of HILLS){
+        const d=Math.hypot((x-h.x)/h.rx,(y-h.y)/h.ry);
+        if(d<1)z+=h.h*smooth(1-d);
+      }
+      return z;
+    }
+    function slopeAt(x,y,angle){
+      const vx=Math.cos(angle)*14,vy=Math.sin(angle)*14;
+      return (namurHeight(x+vx,y+vy)-namurHeight(x-vx,y-vy))/28;
+    }
+    function slopeSpeed(x,y,angle){return clamp(1-slopeAt(x,y,angle)*1.15,.66,1.22);}
+    function sectorName(seg){
+      if(seg===STAIR_SEG)return 'ESCALERAS DE NAMUR';
+      if(COBBLE_SEGMENTS.has(seg))return 'ADOQUINES EMBARRADOS';
+      if(OFFCAMBER_SEGMENTS.has(seg))return 'PENDIENTE LATERAL';
+      if(MUD_SEGMENTS.has(seg))return 'BOSQUE · BARRO';
+      if(SAND_SEGMENTS.has(seg))return 'ARENA';
+      if(seg===PIT_SEG)return 'BOXES';
+      return 'CIUDADELA DE NAMUR';
+    }
+    function project(x,y,z=0) {
+      return {x, y:y-namurHeight(x,y)-z};
+    }
+    function projectMove(x,y,z=0) {
+      const p=project(x,y,z);ctx.moveTo(p.x,p.y);
+    }
+    function projectLine(x,y,z=0) {
+      const p=project(x,y,z);ctx.lineTo(p.x,p.y);
+    }
+    function traceProjectedSegment(a,b,move=true) {
+      const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/5));
+      if(move)projectMove(a.x,a.y);
+      for(let i=1;i<=n;i++)projectLine(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n);
+    }
+    function traceTrackPath(){
       ctx.beginPath();
-      WAYPOINTS.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      projectMove(ROUTE[0].x,ROUTE[0].y);
+      for(let i=1;i<ROUTE.length;i++)traceProjectedSegment(ROUTE[i-1],ROUTE[i],false);
       ctx.closePath();
     }
 
-    function drawBarriers() {
-      ctx.save();
-      ctx.lineCap = 'round';
-      for (const b of BARRIERS) {
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.lineWidth = 11;
-        ctx.beginPath(); ctx.moveTo(b.x1, b.y1 + 3); ctx.lineTo(b.x2, b.y2 + 3); ctx.stroke();
+    function polygon(points, color, stroke=null) {
+      ctx.beginPath();
+      points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();ctx.fillStyle=color;ctx.fill();
+      if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=0.7;ctx.stroke();}
+    }
 
-        ctx.strokeStyle = '#f8fafc';
-        ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
-
-        ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 7;
-        ctx.setLineDash([12, 12]);
-        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
-        ctx.setLineDash([]);
+    // Malla de terreno con caras triangulares iluminadas. El talud de
+    // delante muestra tierra y roca, mientras la cresta conserva hierba.
+    function drawNamurMountain(){
+      const step=29;
+      function triangle(vertices,seed){
+        const [a,b,c]=vertices,mx=(a[0]+b[0]+c[0])/3,my=(a[1]+b[1]+c[1])/3;
+        const h=namurHeight(mx,my);if(h<1)return;
+        const dx=(namurHeight(mx+4,my)-namurHeight(mx-4,my))/8;
+        const dy=(namurHeight(mx,my+4)-namurHeight(mx,my-4))/8;
+        const rock=clamp((Math.hypot(dx,dy)-.07)*2.5,0,.84)*smooth(h/15);
+        const light=clamp(.95+dx*.5+dy*.5,.68,1.3),noise=Math.sin(seed*91.7)*6;
+        const color=`rgb(${Math.round((55+rock*73)*light+noise)},${Math.round((123-rock*34)*light+noise)},${Math.round((36+rock*30)*light+noise)})`;
+        polygon(vertices.map(p=>project(p[0],p[1])),color,color);
       }
-      ctx.restore();
+      const minX=Math.min(...HILLS.map(p=>p.x-p.rx)),maxX=Math.max(...HILLS.map(p=>p.x+p.rx));
+      const minY=Math.min(...HILLS.map(p=>p.y-p.ry)),maxY=Math.max(...HILLS.map(p=>p.y+p.ry));
+      for(let y=minY;y<maxY;y+=step){
+        for(let x=minX;x<maxX;x+=step){
+          const a=[x,y],b=[x+step,y],c=[x+step,y+step],d=[x,y+step];
+          triangle([a,b,c],x+y/7);triangle([a,c,d],x+y/7+1);
+        }
+      }
     }
 
-    // Calcula la línea de las vallas exteriores; sirve para dibujarlas y colisionar.
-    function getTrackFencePoints(side) {
-      return WAYPOINTS.map((p, i) => {
-        const prev = WAYPOINTS[(i - 1 + WAYPOINTS.length) % WAYPOINTS.length];
-        const next = WAYPOINTS[(i + 1) % WAYPOINTS.length];
-        const ax = p.x - prev.x, ay = p.y - prev.y;
-        const bx = next.x - p.x, by = next.y - p.y;
-        const al = Math.hypot(ax, ay) || 1, bl = Math.hypot(bx, by) || 1;
-        const n1x = -ay / al, n1y = ax / al;
-        const n2x = -by / bl, n2y = bx / bl;
-        let nx = n1x + n2x, ny = n1y + n2y;
-        const nl = Math.hypot(nx, ny) || 1;
-        nx /= nl; ny /= nl;
-        const denom = Math.max(0.45, Math.abs(nx * n1x + ny * n1y));
-        const offset = (TRACK_HALF_WIDTH + 12) / denom;
-        return { x: p.x + nx * offset * side, y: p.y + ny * offset * side };
-      });
-    }
-
-    function drawTrackFences() {
-      ctx.save();
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      for (const side of [-1, 1]) {
-        const pts = getTrackFencePoints(side);
-        // Sombra y estructura de la valla.
+    // Peldaños con superficie superior y contrahuella sombreada.
+    function drawNamurStairs3D() {
+      const a=WAYPOINTS[STAIR_SEG],b=WAYPOINTS[STAIR_SEG+1];
+      const len=Math.hypot(b.x-a.x,b.y-a.y),nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;
+      const at=(t,w,z=0)=>project(a.x+(b.x-a.x)*t+nx*w,a.y+(b.y-a.y)*t+ny*w,z);
+      const count=18,start=.28,end=.69,half=TRACK_HALF_WIDTH-4;
+      for(let i=count-1;i>=0;i--){
+        const t=start+(end-start)*i/count,u=start+(end-start)*(i+1)/count;
+        const left=at(t,-half,3),right=at(t,half,3),upperL=at(u,-half,3),upperR=at(u,half,3);
+        polygon([left,upperL,upperR,right],i%2?'#b9966b':'#c6a579','#5e3c22');
+        polygon([left,right,at(t,half,-1),at(t,-half,-1)],'#68472c','#412b1b');
+        ctx.beginPath();ctx.moveTo(left.x,left.y);ctx.lineTo(right.x,right.y);
+        ctx.strokeStyle='#e7c89a';ctx.lineWidth=1.5;ctx.stroke();
+      }
+      for(const side of [-1,1]){
         ctx.beginPath();
-        pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-        ctx.closePath();
-        ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 9; ctx.stroke();
-        // Tramos alternos rojos y blancos, como las vallas de ciclocross.
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[i], b = pts[(i + 1) % pts.length];
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = i % 2 === 0 ? '#f8fafc' : '#dc2626';
-          ctx.lineWidth = 6; ctx.stroke();
+        for(let i=0;i<=count;i++){
+          const p=at(start+(end-start)*i/count,side*(half+1),3);
+          if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);
         }
-        // Postes verticales en cada punto del recorrido.
-        for (const p of pts) {
-          ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
-          ctx.fillStyle = '#f1f5f9'; ctx.fill();
-          ctx.strokeStyle = '#263238'; ctx.lineWidth = 1.2; ctx.stroke();
-        }
+        ctx.strokeStyle='#3d2818';ctx.lineWidth=3;ctx.stroke();
+      }
+    }
+
+    function drawPitAndFinish(){
+      // Carril lateral de asistencia, conectado con una recta amplia.
+      const poly=[];
+      for(let i=0;i<=30;i++){const t=i/30,p=pitPoint(t,pitOffset(t)+TRACK_HALF_WIDTH);poly.push(project(p.x,p.y));}
+      for(let i=30;i>=0;i--){const t=i/30,p=pitPoint(t,TRACK_HALF_WIDTH-6);poly.push(project(p.x,p.y));}
+      polygon(poly,'#584235','#34251c');
+      ctx.save();
+      const world=pitPoint(.5,60),p=project(world.x,world.y),angle=Math.atan2(pitB.y-pitA.y,pitB.x-pitA.x);
+      ctx.translate(p.x,p.y);ctx.rotate(angle);
+      ctx.setLineDash([12,7]);ctx.strokeStyle='#e6ba4c';ctx.lineWidth=2;
+      ctx.strokeRect(-pitLength*.15,-21,pitLength*.3,42);ctx.setLineDash([]);
+      ctx.fillStyle='#ffcb73';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillText('BOXES · CAMBIO BICI',0,-26);
+      ctx.restore();
+      const m=WAYPOINTS[0],b=WAYPOINTS[1],theta=Math.atan2(b.y-m.y,b.x-m.x);
+      ctx.save();const q=project(m.x,m.y);ctx.translate(q.x,q.y);ctx.rotate(theta);
+      for(let i=-3;i<3;i++)for(let j=0;j<2;j++){
+        ctx.fillStyle=(i+j)%2===0?'#f8fafc':'#15191c';
+        ctx.fillRect(j*6-6,i*10,6,10);
       }
       ctx.restore();
     }
 
-    function drawTrack() {
-      ctx.fillStyle = '#3b7a1e';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#458a24';
-      for (let y = 12; y < H; y += 26) {
-        for (let x = 12; x < W; x += 34) {
-          ctx.fillRect((x + (y % 52 === 0 ? 12 : 0)) % W, y, 6, 2);
+    function groundDistance(x,y){
+      let min=Infinity;
+      for(let i=0;i<WAYPOINTS.length;i++){
+        const a=WAYPOINTS[i],b=WAYPOINTS[(i+1)%WAYPOINTS.length];
+        min=Math.min(min,distToSegment(x,y,a.x,a.y,b.x,b.y).dist);
+      }
+      return min;
+    }
+    // Aficionados y familias al otro lado de las vallas. Situación estable:
+    // se generan una sola vez y no tienen colisión con los corredores.
+    function buildSpectators(){
+      const people=[];
+      let seed=814203;
+      const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      const shirts=['#1b2025','#252b32','#192d3e','#273f30','#69332e','#b78b36','#363330','#253b54'];
+      const skins=['#e9b18a','#c98b68','#f2c5a0','#ae7757','#da9a73'];
+      const groups=[0,3,14,18,21,29,30,31,40,44,48,54,56,60,70,74,75,78,79,80];
+      function valid(x,y){
+        if(x<40||x>W-40||y<50||y>H-25)return false;
+        // Comprueba pies, cabeza y brazos: la figura completa queda fuera.
+        if(groundDistance(x,y)<60||groundDistance(x,y-34)<43||
+          groundDistance(x-17,y-18)<42||groundDistance(x+17,y-18)<42)return false;
+        const pit=pitMetrics(x,y);
+        if(pit.t>.04&&pit.t<.96&&pit.lateral>25&&pit.lateral<135&&groundDistance(x,y)<135)return false;
+        if(people.some(p=>Math.hypot(p.x-x,p.y-y)<25))return false;
+        return true;
+      }
+      for(const seg of groups){
+        const a=WAYPOINTS[seg],b=WAYPOINTS[(seg+1)%WAYPOINTS.length];
+        const len=Math.hypot(b.x-a.x,b.y-a.y),tx=(b.x-a.x)/len,ty=(b.y-a.y)/len,nx=-ty,ny=tx;
+        const n=Math.max(2,Math.min(seg===0||seg===30||seg===21?13:7,Math.floor(len/30)));
+        for(const side of [-1,1]){
+          if(seg===PIT_SEG&&side===1)continue;
+          for(let row=0;row<(seg===0||seg===30||seg===21||seg===74?2:1);row++){
+            for(let k=0;k<n;k++){
+              const along=len*.5+(k-(n-1)/2)*29+(row?13:0)+(rnd()-.5)*8;
+              if(along<23||along>len-23)continue;
+              for(const extra of [0,16,30]){
+                const gap=67+(seg===21?(side===1?35:18):0)+row*34+extra+rnd()*7;
+                const x=a.x+tx*along+side*nx*gap,y=a.y+ty*along+side*ny*gap;
+                if(!valid(x,y))continue;
+                people.push({x,y,phase:rnd()*Math.PI*2,scale:.87+rnd()*.23,
+                  shirt:shirts[Math.floor(rnd()*shirts.length)],skin:skins[Math.floor(rnd()*skins.length)],
+                  glasses:rnd()<.48,beard:rnd()<.33,scarf:rnd()<.48,
+                  beer:rnd()<.87,flag:rnd()<.13,face:Math.sign(-side*nx)||1,
+                  hand:rnd()<.5?-1:1,cap:rnd()<.79?'#151b20':'#303b47'});
+                break;
+              }
+            }
+          }
         }
       }
-
-      ctx.save();
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-
-      traceTrackPath();
-      ctx.strokeStyle = '#231810';
-      ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 14;
-      ctx.stroke();
-
-      traceTrackPath();
-      ctx.strokeStyle = '#d9d9d9';
-      ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 8;
-      ctx.stroke();
-
-      traceTrackPath();
-      ctx.strokeStyle = '#6f4e37';
-      ctx.lineWidth = TRACK_HALF_WIDTH * 2;
-      ctx.stroke();
-
-      for (const segIdx of SAND_SEGMENTS) {
-        const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = '#d8b467'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.85; ctx.stroke();
+      // Se mantienen las ubicaciones comprobadas, se diversifica el público
+      // con una mezcla reproducible: 65% hombres, 22% mujeres, 13% niños.
+      const indices=people.map((_,i)=>i);
+      for(let i=indices.length-1;i>0;i--){
+        const j=Math.floor(rnd()*(i+1));[indices[i],indices[j]]=[indices[j],indices[i]];
       }
+      const women=Math.round(people.length*.22),kids=Math.round(people.length*.13);
+      const childCoats=['#336eaa','#d0a035','#438d68','#a84e40','#525a90'];
+      const womanCoats=['#39354f','#275c65','#a84946','#30383d','#5f6c4a'];
+      indices.forEach((index,rank)=>{
+        const f=people[index];
+        f.kind=rank<women?'woman':rank<women+kids?'child':'man';
+        f.flagType='belgica';
+        if(f.kind==='woman'){
+          f.shirt=womanCoats[Math.floor(rnd()*womanCoats.length)];
+          f.beard=false;f.glasses=rnd()<.22;
+          f.hair=['#4d3023','#704632','#342a24','#9a6b45'][Math.floor(rnd()*4)];
+          f.scale=.90+rnd()*.12;
+        }
+        if(f.kind==='child'){
+          f.shirt=childCoats[Math.floor(rnd()*childCoats.length)];
+          f.scale=.65+rnd()*.12;f.beard=false;f.glasses=false;f.beer=false;
+          f.flag=f.flag||rnd()<.15;
+        }
+      });
+      // Algunas banderas flamencas y neerlandesas, sin aumentar la
+      // concentración de banderas existente en las vallas.
+      const flags=indices.map(i=>people[i]).filter(f=>f.flag);
+      flags.slice(0,5).forEach(f=>f.flagType='flandes');
+      flags.slice(5,9).forEach(f=>f.flagType='holanda');
+      return people.sort((a,b)=>project(a.x,a.y).y-project(b.x,b.y).y);
+    }
 
-      for (const segIdx of CLIMB_SEGMENTS) {
-        const p1 = WAYPOINTS[segIdx], p2 = WAYPOINTS[(segIdx + 1) % WAYPOINTS.length];
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = '#442615'; ctx.lineWidth = TRACK_HALF_WIDTH * 1.92; ctx.stroke();
+    function drawBeerGlass(x,y,tilt,scale=1){
+      ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(scale,scale);
+      // Vaso tipo tulipa, con cerveza ámbar y espuma blanca.
+      ctx.beginPath();ctx.moveTo(-5,-6);ctx.quadraticCurveTo(-7,1,-3,5);
+      ctx.lineTo(-2,8);ctx.lineTo(2,8);ctx.lineTo(3,5);ctx.quadraticCurveTo(7,1,5,-6);ctx.closePath();
+      ctx.fillStyle='#c2d1d6';ctx.fill();ctx.strokeStyle='#e6eceb';ctx.lineWidth=.8;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-4.4,-3.6);ctx.quadraticCurveTo(-5.4,1,-2.8,4.4);
+      ctx.lineTo(2.8,4.4);ctx.quadraticCurveTo(5.4,1,4.4,-3.6);ctx.closePath();
+      ctx.fillStyle='#e8a139';ctx.fill();
+      ctx.fillStyle='#fff0cf';ctx.beginPath();ctx.ellipse(0,-4,4.7,1.9,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff7e2';ctx.fillRect(-3,-2.8,1,4);
+      ctx.strokeStyle='#dbe4e6';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(0,7);ctx.lineTo(0,10);ctx.moveTo(-3,10);ctx.lineTo(3,10);ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawDuckHat(){
+      // Gorro amarillo, ojos, pico naranja y pompón azul.
+      ctx.fillStyle='#ffce31';ctx.beginPath();
+      ctx.moveTo(-9,-32);ctx.quadraticCurveTo(-9,-39,-4,-43);
+      ctx.quadraticCurveTo(0,-46,4,-43);ctx.quadraticCurveTo(9,-39,9,-32);ctx.closePath();
+      ctx.fill();ctx.strokeStyle='#dca124';ctx.lineWidth=.8;ctx.stroke();
+      ctx.fillStyle='#fff7e2';ctx.beginPath();ctx.ellipse(-3,-38,1.9,2.4,0,0,Math.PI*2);ctx.ellipse(3,-38,1.9,2.4,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#25221f';ctx.beginPath();ctx.arc(-3,-37.5,.9,0,Math.PI*2);ctx.arc(3,-37.5,.9,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#ee7f24';drawRoundRect(-6,-34.8,12,3.8,1.6);ctx.fill();
+      ctx.fillStyle='#8c4a20';ctx.fillRect(-2,-33.5,1,1);ctx.fillRect(1,-33.5,1,1);
+      ctx.fillStyle='#198bce';ctx.beginPath();ctx.arc(0,-44.5,3.4,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#58b7ed';ctx.beginPath();ctx.arc(-1,-45.5,1.7,0,Math.PI*2);ctx.fill();
+    }
+
+    function drawRainbowHat(){
+      // Gorro de lana arcoíris: blanco, azul, rojo, negro, amarillo, verde.
+      ctx.save();ctx.beginPath();ctx.moveTo(-9,-31);ctx.quadraticCurveTo(-9,-43,0,-43);
+      ctx.quadraticCurveTo(9,-43,9,-31);ctx.closePath();ctx.clip();
+      ctx.fillStyle='#f2f3ee';ctx.fillRect(-10,-44,20,14);
+      ['#1681bd','#d43a37','#17191d','#e9c447','#5aab62'].forEach((col,i)=>{ctx.fillStyle=col;ctx.fillRect(-10,-41+i*2,20,2);});
+      ctx.fillStyle='#f4f3ec';ctx.fillRect(-10,-31.8,20,2);
+      ctx.strokeStyle='#ffffff25';ctx.lineWidth=.6;
+      for(let x=-7;x<=7;x+=3){ctx.beginPath();ctx.moveTo(x,-42);ctx.lineTo(x,-30);ctx.stroke();}
+      ctx.restore();
+      const colors=['#f5f2e7','#1781b8','#d53936','#202126','#e4c444','#66a86e'];
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;ctx.fillStyle=colors[i%colors.length];ctx.beginPath();ctx.arc(Math.cos(a)*3,-44.3+Math.sin(a)*2.6,2.1,0,Math.PI*2);ctx.fill();
       }
+      ctx.fillStyle='#f1efdf';ctx.beginPath();ctx.arc(0,-44.4,1.9,0,Math.PI*2);ctx.fill();
+    }
 
-      // Escaleras de ciclocross: travesaños visibles sobre la subida de Namur
-      {
-        const a = WAYPOINTS[8], b = WAYPOINTS[9];
-        const t = 0.48, sx = a.x + (b.x - a.x) * t, sy = a.y + (b.y - a.y) * t;
-        const len = Math.hypot(b.x - a.x, b.y - a.y);
-        const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
-        ctx.save(); ctx.lineCap = 'butt';
-        for (let i = -4; i <= 4; i++) {
-          const ox = (b.x - a.x) / len * i * 7, oy = (b.y - a.y) / len * i * 7;
-          ctx.strokeStyle = '#21160f'; ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.moveTo(sx + ox - nx * 37, sy + oy - ny * 37); ctx.lineTo(sx + ox + nx * 37, sy + oy + ny * 37); ctx.stroke();
-          ctx.strokeStyle = '#c9a477'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(sx + ox - nx * 35, sy + oy - ny * 35); ctx.lineTo(sx + ox + nx * 35, sy + oy + ny * 35); ctx.stroke();
+    function drawFanFlag(f,bx,by){
+      const x=bx,y=by-17,w=14,h=9;
+      ctx.strokeStyle='#c3bba4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(bx,by+3);ctx.lineTo(bx,y);ctx.stroke();
+      if(f.flagType==='holanda'){
+        ['#ae1c28','#f8f8f3','#21468b'].forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(x,y+i*3,w,3);});
+      }else if(f.flagType==='flandes'){
+        ctx.fillStyle='#f9d735';ctx.fillRect(x,y,w,h);
+        // León flamenco, silueta pixelada rampante, con cola alzada.
+        ctx.fillStyle='#17171b';
+        const pixels=[[6,1],[7,1],[5,2],[6,2],[7,2],[6,3],[7,3],[8,3],
+          [6,4],[7,4],[8,4],[7,5],[8,5],[6,6],[8,6],[9,6],[5,7],[9,7],
+          [4,3],[5,3],[4,2],[5,5],[4,5],[9,3],[10,2],[10,1]];
+        for(const [px,py] of pixels)ctx.fillRect(x+px,y+py,1,1);
+        ctx.fillStyle='#b3222a';ctx.fillRect(x+5,y+2,1,1);ctx.fillRect(x+4,y+7,1,1);
+      }else{
+        ['#171717','#efbd23','#cf2630'].forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(x+i*4.67,y,4.67,h);});
+      }
+    }
+
+    function drawSpectator(f){
+      const p=project(f.x,f.y),phase=raceTime*(.8+f.scale*.14)+f.phase;
+      const sip=f.kind!=='child'&&f.beer?smooth((Math.sin(phase)-.44)/.48):0;
+      const nearby=riders.some(r=>Math.abs(r.x-f.x)<125&&Math.abs(r.y-f.y)<125);
+      const cheering=nearby?Math.sin(raceTime*5+f.phase):Math.sin(phase)*.3;
+      const hand=f.hand;
+      ctx.save();ctx.translate(p.x,p.y);ctx.scale(f.scale,f.scale);
+      ctx.fillStyle='rgba(10,20,11,.27)';ctx.beginPath();ctx.ellipse(2,2,13,5,0,0,Math.PI*2);ctx.fill();
+      // Pantalón y zapatos.
+      ctx.strokeStyle='#20272e';ctx.lineWidth=5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-4,-6);ctx.lineTo(-5,1);ctx.moveTo(4,-6);ctx.lineTo(5,1);ctx.stroke();
+      ctx.strokeStyle='#10161b';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(-5,1);ctx.lineTo(-8,2);ctx.moveTo(5,1);ctx.lineTo(8,2);ctx.stroke();
+      // Chaqueta de aficionado, hombros y bufanda.
+      ctx.fillStyle=f.shirt;drawRoundRect(-10,-23,20,20,5);ctx.fill();
+      ctx.strokeStyle='#151b20';ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle='#ffffff12';ctx.fillRect(-7,-19,3,11);
+      if(f.scarf){
+        ['#1b1c20','#f8c544','#c22c34'].forEach((col,i)=>{ctx.fillStyle=col;ctx.fillRect(-7+i*5,-22,5,3);});
+        ctx.fillStyle='#e7b734';ctx.fillRect(4,-19,3,8);ctx.fillStyle='#bd2630';ctx.fillRect(4,-15,3,3);
+      }
+      // Mano del vaso sube a la boca en ciclos individuales.
+      const hx=hand*(15-10*sip),hy=-13-14*sip;
+      ctx.strokeStyle=f.shirt;ctx.lineWidth=5;ctx.beginPath();
+      ctx.moveTo(hand*8,-20);ctx.lineTo(hand*12,-15);ctx.lineTo(hx,hy);ctx.stroke();
+      ctx.fillStyle=f.skin;ctx.beginPath();ctx.arc(hx,hy,3,0,Math.PI*2);ctx.fill();
+      // Brazo libre animando al ciclista; algunas banderas de Bélgica.
+      const bx=-hand*12,by=-18-(f.flag?10:4+4*cheering);
+      ctx.strokeStyle=f.shirt;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-hand*8,-20);ctx.lineTo(-hand*13,-16);ctx.lineTo(bx,by);ctx.stroke();
+      ctx.fillStyle=f.skin;ctx.beginPath();ctx.arc(bx,by,2.8,0,Math.PI*2);ctx.fill();
+      if(f.flag)drawFanFlag(f,bx,by);
+
+      // Pelo visible bajo el gorro de lana.
+      if(f.kind==='woman'){
+        ctx.fillStyle=f.hair;
+        drawRoundRect(-8.8,-34,17.6,16,5);ctx.fill();
+        ctx.beginPath();ctx.ellipse(-7,-23,2.5,7,0,0,Math.PI*2);ctx.ellipse(7,-23,2.5,7,0,0,Math.PI*2);ctx.fill();
+      }
+      ctx.fillStyle=f.skin;ctx.beginPath();ctx.ellipse(0,-29,7.5,8,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#00000012';ctx.beginPath();ctx.ellipse(-4,-28,3,5,0,0,Math.PI*2);ctx.fill();
+      if(f.beard){ctx.fillStyle='#4b3b325e';ctx.beginPath();ctx.ellipse(0,-25,5.5,3.8,0,0,Math.PI*2);ctx.fill();}
+      if(f.kind==='child')drawDuckHat();
+      else if(f.kind==='woman')drawRainbowHat();
+      else{
+        ctx.fillStyle=f.cap;ctx.beginPath();ctx.ellipse(0,-33,8.5,5.4,0,Math.PI,Math.PI*2);ctx.lineTo(8.5,-32);ctx.lineTo(-8.5,-32);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#0a1116';ctx.beginPath();ctx.ellipse(f.face*2.7,-32.2,9,2,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#e4e6e5';ctx.fillRect(-3,-36,6,1);
+      }
+      if(f.glasses){
+        ctx.fillStyle='#151e25';drawRoundRect(-6,-31,5.5,3.1,1);ctx.fill();drawRoundRect(.5,-31,5.5,3.1,1);ctx.fill();
+        ctx.strokeStyle='#11161a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-.5,-29.6);ctx.lineTo(.5,-29.6);ctx.stroke();
+        ctx.fillStyle='#9fb7af';ctx.fillRect(-5,-30.7,2,1);ctx.fillRect(2,-30.7,2,1);
+      }else{
+        ctx.fillStyle='#3a2920';ctx.beginPath();ctx.arc(-2.8+f.face*.5,-29.5,1.1,0,Math.PI*2);ctx.arc(2.8+f.face*.5,-29.5,1.1,0,Math.PI*2);ctx.fill();
+      }
+      ctx.strokeStyle='#633d2c';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,-27,3,0,Math.PI);ctx.stroke();
+      if(f.kind!=='child'&&f.beer)drawBeerGlass(hx+hand*1.1,hy-3,-hand*sip*.65,.98);
+      ctx.restore();
+    }
+
+    function drawCrowd(){
+      for(const f of SPECTATORS){
+        const p=project(f.x,f.y);
+        if(p.x<cameraX-44||p.x>cameraX+VIEW_W+44||p.y<cameraY-10||p.y>cameraY+VIEW_H+48)continue;
+        drawSpectator(f);
+      }
+    }
+
+    function drawTree(x,y,size,variant){
+      const p=project(x,y);ctx.save();ctx.translate(p.x,p.y);
+      ctx.fillStyle='rgba(12,35,17,.30)';ctx.beginPath();ctx.ellipse(size*.3,6,size*.75,size*.33,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#795534';ctx.fillRect(-3,-8,6,15);
+      if(variant){
+        for(let i=0;i<3;i++){
+          const yy=-size*.22-i*size*.43,w=size*(.72-i*.16);
+          polygon([{x:0,y:yy-size*.8},{x:-w,y:yy},{x:w,y:yy}],'#215a38');
+          polygon([{x:0,y:yy-size*.8},{x:-w,y:yy},{x:0,y:yy-size*.12}],'#34734c');
+        }
+      }else{
+        const leaves=[[-size*.25,-size*.62,size*.56],[size*.26,-size*.51,size*.53],[0,-size*.92,size*.60]];
+        leaves.forEach(([a,b,r],i)=>{ctx.beginPath();ctx.ellipse(a,b,r,r*.79,0,0,Math.PI*2);ctx.fillStyle=i===2?'#3e8750':'#286c41';ctx.fill();});
+        ctx.beginPath();ctx.ellipse(-size*.15,-size*.99,size*.33,size*.26,0,0,Math.PI*2);ctx.fillStyle='#529758';ctx.fill();
+      }
+      ctx.restore();
+    }
+    function drawBuilding(x,y,width,height){
+      const p=mapPoint(x,y),q=project(p.x,p.y);ctx.save();ctx.translate(q.x,q.y);
+      ctx.fillStyle='#493f2d55';ctx.fillRect(12,13,width,height);
+      ctx.fillStyle='#c9b797';ctx.fillRect(0,0,width,height);
+      ctx.fillStyle='#96816a';ctx.fillRect(width-14,0,14,height);
+      polygon([{x:-8,y:0},{x:width/2,y:-25},{x:width+8,y:0},{x:width/2,y:23}],'#534b3a');
+      ctx.fillStyle='#5e5342';for(let i=14;i<width-15;i+=28)ctx.fillRect(i,height-16,9,13);
+      ctx.restore();
+    }
+    function drawLandscape(){
+      ctx.fillStyle='#4b8e3b';ctx.fillRect(0,0,W,H);
+      // Bosque continuo en el oeste y arboleda en la cresta de la ciudadela.
+      for(const [x,y,rx,ry,color] of [[350,350,650,840,'#38783e'],[545,109,590,395,'#348045'],[415,425,490,580,'#3b803d'],[472,194,365,490,'#41833e']]){
+        const p=mapPoint(x,y);ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(p.x,p.y,rx,ry,0,0,Math.PI*2);ctx.fill();
+      }
+      ctx.fillStyle='#569b47';for(let y=13;y<H;y+=34)for(let x=10;x<W;x+=42)ctx.fillRect(x+(y%3)*3,y,6,2);
+      drawNamurMountain();
+      // Caminos de servicio que discurren por fuera del circuito.
+      const paths=[[[246,240],[313,277],[357,303],[390,354],[403,405],[387,436],[341,440]],
+        [[350,485],[384,455],[400,466],[417,499],[445,515],[479,491]],
+        [[628,100],[605,118],[616,148],[653,166],[652,208]],
+        [[566,190],[600,180],[637,197],[656,225],[639,258]],
+        [[462,84],[472,113],[462,137],[441,154]]];
+      for(const path of paths){
+        const pts=path.map(p=>mapPoint(...p));
+        ctx.beginPath();projectMove(pts[0].x,pts[0].y);
+        for(let i=1;i<pts.length;i++)traceProjectedSegment(pts[i-1],pts[i],false);
+        ctx.strokeStyle='#c1ba98';ctx.lineWidth=17;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+        ctx.strokeStyle='#d9ccb0';ctx.lineWidth=9;ctx.stroke();
+      }
+      // Árboles con separación física respecto de la carretera y boxes.
+      let seed=48831;
+      const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      for(let yy=95;yy<H-75;yy+=74){
+        for(let xx=95;xx<W-75;xx+=74){
+          const x=xx+(random()-.5)*53,y=yy+(random()-.5)*53;
+          const mx=(x-95)/8+242,my=(y-90)/8.3+72;
+          const grove=(mx<423&&my>285&&my<457)||(mx>493&&my<170)||(mx<410&&my<187)||(mx>585&&my>285&&my<415);
+          if(random()>(grove?.77:.10)||groundDistance(x,y)<69||pitBoxContains(x,y)||SPECTATORS.some(f=>Math.hypot(f.x-x,f.y-y)<32))continue;
+          if(mx>450&&mx<503&&my>300&&my<345)continue;
+          drawTree(x,y,18+Math.floor(random()*18),random()>.5);
+        }
+      }
+      // Ciudadela estilizada: murallas y tejados en el interior del recinto.
+      const fort=mapPoint(470,326);
+      ctx.save();const f=project(fort.x,fort.y);ctx.translate(f.x,f.y);
+      ctx.fillStyle='#382f2455';ctx.fillRect(-75,18,168,122);
+      ctx.fillStyle='#9f977f';ctx.fillRect(-88,-28,172,140);
+      ctx.fillStyle='#cbc1a7';ctx.fillRect(-88,-38,172,104);
+      ctx.fillStyle='#746b58';ctx.fillRect(-67,-19,130,70);
+      ctx.fillStyle='#929277';ctx.fillRect(-58,-10,112,54);
+      for(const x of [-88,60])for(const y of [-38,66]){
+        ctx.fillStyle='#ad9d7d';ctx.fillRect(x-7,y-14,35,39);
+        polygon([{x:x-10,y:y-14},{x:x+10,y:y-31},{x:x+31,y:y-14},{x:x+10,y:y+1}],'#554d40');
+      }
+      ctx.restore();
+      drawBuilding(578,282,116,64);
+      drawBuilding(593,309,74,45);
+    }
+
+    // Rodadas profundas y zonas de tierra oscura en el bosque.
+    function drawForestMud(){
+      for(const i of MUD_SEGMENTS){
+        const a=WAYPOINTS[i],b=WAYPOINTS[i+1];
+        ctx.beginPath();traceProjectedSegment(a,b);ctx.strokeStyle='#4a3022';ctx.lineWidth=TRACK_HALF_WIDTH*1.82;ctx.stroke();
+        const len=Math.hypot(b.x-a.x,b.y-a.y),nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;
+        for(const lane of [-12,11]){
+          ctx.beginPath();traceProjectedSegment({x:a.x+nx*lane,y:a.y+ny*lane},{x:b.x+nx*lane,y:b.y+ny*lane});
+          ctx.strokeStyle='#2d211b';ctx.lineWidth=5;ctx.stroke();
+        }
+        for(let j=0;j<Math.ceil(len/24);j++){
+          const t=(j+.5)/Math.ceil(len/24),off=Math.sin(j*12.3+i)*20;
+          const p=project(a.x+(b.x-a.x)*t+nx*off,a.y+(b.y-a.y)*t+ny*off);
+          ctx.beginPath();ctx.ellipse(p.x,p.y,4+j%5,2+j%3,Math.atan2(b.y-a.y,b.x-a.x),0,Math.PI*2);
+          ctx.fillStyle=j%3?'#5e3b25':'#80563a';ctx.fill();
+        }
+      }
+    }
+
+    function drawDirtyCobblestones() {
+      for(const index of COBBLE_SEGMENTS) {
+        const a=WAYPOINTS[index],b=WAYPOINTS[index+1],len=Math.hypot(b.x-a.x,b.y-a.y);
+        ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+        ctx.beginPath();ctx.rect(-1,-26,len+2,52);ctx.clip();
+        ctx.fillStyle='#594637';ctx.fillRect(-2,-26,len+4,52);
+        for(let row=0;row<6;row++){
+          const y=-25+row*9;
+          for(let col=-1;col<Math.ceil(len/13)+1;col++){
+            const x=col*13+(row%2)*6.5;
+            const v=Math.sin(col*23.71+row*17.53+index*2.7);
+            const c=clamp(Math.round(116+v*22),75,145);
+            const muddy=(Math.sin(col*.77+row*1.14+index)>0.42);
+            const color=muddy?`rgb(${c-13},${c-36},${c-49})`:`rgb(${c},${c-8},${c-17})`;
+            ctx.fillStyle='#392d25';drawRoundRect(x,y,12,9,2);ctx.fill();
+            ctx.fillStyle=color;drawRoundRect(x+1,y+1,10,7,2);ctx.fill();
+            ctx.fillStyle='rgba(236,212,177,.18)';ctx.fillRect(x+3,y+1,6,1);
+          }
+        }
+        // Manchas húmedas que no ocultan la textura de los adoquines.
+        for(let j=0;j<7;j++){
+          const x=(j+.45)*len/7,y=Math.sin(j*2.5+index)*18;
+          ctx.beginPath();ctx.ellipse(x,y,12+(j%3)*6,4+(j%3)*2,.1*j,0,Math.PI*2);
+          ctx.fillStyle='rgba(59,33,19,.49)';ctx.fill();
         }
         ctx.restore();
       }
+    }
 
-      traceTrackPath();
-      ctx.setLineDash([12, 14]);
-      ctx.strokeStyle = 'rgba(255, 240, 200, 0.25)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = '#8b5a2b';
-      ctx.fillRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
-      ctx.strokeStyle = '#2e1a0c'; ctx.lineWidth = 3;
-      ctx.strokeRect(PLANKS_ZONE.x, PLANKS_ZONE.y, PLANKS_ZONE.w, PLANKS_ZONE.h);
-      for (let x = PLANKS_ZONE.x + 20; x < PLANKS_ZONE.x + PLANKS_ZONE.w; x += 24) {
-        ctx.beginPath(); ctx.moveTo(x, PLANKS_ZONE.y); ctx.lineTo(x, PLANKS_ZONE.y + PLANKS_ZONE.h); ctx.stroke();
+    // Lonas publicitarias del tramo adoquinado.
+    // Una roja y una azul intercaladas, a ambos lados de la calzada.
+    function buildSponsorBarriers(){
+      const items=[],projectedRoute=ROUTE.map(p=>project(p.x,p.y));
+      function clearAt(x,y,angle,u,side){
+        const tx=Math.cos(angle),ty=Math.sin(angle);
+        // Verifica la cara y las patas contra la carretera proyectada,
+        // también en las curvas que pasan junto a los adoquines.
+        for(const v of [-12.5,12.5,side*17]){
+          const px=x+tx*u-ty*v,py=y+ty*u+tx*v;
+          for(let j=1;j<projectedRoute.length;j++){
+            const a=projectedRoute[j-1],b=projectedRoute[j];
+            if(px<Math.min(a.x,b.x)-35||px>Math.max(a.x,b.x)+35||
+               py<Math.min(a.y,b.y)-35||py>Math.max(a.y,b.y)+35)continue;
+            if(distToSegment(px,py,a.x,a.y,b.x,b.y).dist<34)return false;
+          }
+        }
+        return true;
       }
-
-      for (const p of PUDDLES) {
-        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#4b98c7'; ctx.fill();
-        ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 2; ctx.stroke();
+      for(const seg of COBBLE_SEGMENTS){
+        const a=WAYPOINTS[seg],b=WAYPOINTS[seg+1],
+          length=Math.hypot(b.x-a.x,b.y-a.y),tx=(b.x-a.x)/length,ty=(b.y-a.y)/length;
+        const nx=-ty,ny=tx,padding=18,count=Math.max(2,Math.floor((length-2*padding)/98));
+        const spacing=(length-padding*2)/count;
+        for(const side of [-1,1]){
+          let accepted=0;
+          for(let i=0;i<count;i++){
+            const along=padding+(i+.5)*spacing,x=a.x+tx*along+side*nx*(TRACK_HALF_WIDTH+23),
+              y=a.y+ty*along+side*ny*(TRACK_HALF_WIDTH+23);
+            const p=project(x,y),q=project(x+tx*8,y+ty*8),angle=Math.atan2(q.y-p.y,q.x-p.x);
+            const half=(spacing-3)/2;
+            let begin=null,bestStart=0,bestEnd=0;
+            for(let u=-half;u<=half+1;u+=2){
+              if(u<=half&&clearAt(p.x,p.y,angle,u,side)){
+                if(begin===null)begin=u;
+                if(u-begin>bestEnd-bestStart){bestStart=begin;bestEnd=u;}
+              }else begin=null;
+            }
+            if(bestEnd-bestStart<65)continue;
+            const shift=(bestStart+bestEnd)/2;
+            items.push({x:p.x+Math.cos(angle)*shift,y:p.y+Math.sin(angle)*shift,angle,
+              width:bestEnd-bestStart,side,brand:(accepted+(side===1?1:0))%2===0?'cola':'nieuwsblad'});
+            accepted++;
+          }
+        }
       }
+      return items;
+    }
 
-      ctx.fillStyle = '#ff9f43';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('NAMUR ▲▲▲', 560, 82);
-
-      const m = WAYPOINTS[0];
-      for (let i = -3; i <= 3; i++) {
-        ctx.fillStyle = (i % 2 === 0) ? '#fff' : '#111';
-        ctx.fillRect(m.x - 5, m.y + i * 11 - 5, 10, 11);
+    function drawSponsorBarrier(b){
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);
+      const w=b.width,h=25;
+      // Patas metálicas y una pequeña sombra sobre la tierra.
+      ctx.fillStyle='rgba(15,18,12,.26)';ctx.fillRect(-w/2+1,-h/2+3,w,+h+3);
+      for(const x of [-w/2+6,w/2-6]){
+        ctx.strokeStyle='#393d3b';ctx.lineWidth=2.2;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(x,b.side*10);ctx.lineTo(x-3,b.side*17);ctx.lineTo(x+7,b.side*17);ctx.lineTo(x,b.side*10);ctx.stroke();
+        ctx.strokeStyle='#bdc4c7';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(x,b.side*11);ctx.lineTo(x+5,b.side*16);ctx.stroke();
       }
-
-      drawTrackFences();
-      drawBarriers();
+      const cola=b.brand==='cola';
+      const gradient=ctx.createLinearGradient(0,-h/2,0,h/2);
+      if(cola){gradient.addColorStop(0,'#f4493e');gradient.addColorStop(.4,'#de302a');gradient.addColorStop(1,'#a92122');}
+      else{gradient.addColorStop(0,'#3babe4');gradient.addColorStop(.5,'#208dc9');gradient.addColorStop(1,'#12699f');}
+      ctx.fillStyle=gradient;ctx.fillRect(-w/2,-h/2,w,h);
+      ctx.strokeStyle='#e3e1da';ctx.lineWidth=1;ctx.strokeRect(-w/2,-h/2,w,h);
+      ctx.strokeStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.moveTo(-w/2+2,-h/2+2);ctx.lineTo(w/2-2,-h/2+2);ctx.stroke();
+      ctx.fillStyle='#fff9f5';ctx.textAlign='center';ctx.textBaseline='middle';
+      if(cola){
+        ctx.font='italic bold 19px cursive';ctx.fillText('Coca-Cola',0,-1);
+        ctx.strokeStyle='#fff9f5';ctx.lineWidth=.85;ctx.beginPath();
+        ctx.moveTo(-w*.27,8);ctx.bezierCurveTo(-w*.10,3,w*.14,11,w*.29,4);ctx.stroke();
+      }else{
+        ctx.font='bold 22px Georgia, serif';ctx.fillText('N',0,-3);
+        ctx.font='bold 7.5px sans-serif';ctx.fillText('Het Nieuwsblad',0,8.5);
+      }
       ctx.restore();
     }
 
-    function resolveBarrierCollisions(r) {
-      // Las vallas perimetrales son sólidas: ningún jugador puede atravesarlas.
-      for (const side of [-1, 1]) {
-        const pts = getTrackFencePoints(side);
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[i], b = pts[(i + 1) % pts.length];
-          const hit = distToSegment(r.x, r.y, a.x, a.y, b.x, b.y);
-          const minDist = r.radius + 5;
-          if (hit.dist < minDist) {
-            const nx = (r.x - hit.cx) / (hit.dist || 1);
-            const ny = (r.y - hit.cy) / (hit.dist || 1);
-            r.x = hit.cx + nx * minDist;
-            r.y = hit.cy + ny * minDist;
-            const dot = r.vx * nx + r.vy * ny;
-            if (dot < 0) {
-              r.vx -= 1.55 * dot * nx;
-              r.vy -= 1.55 * dot * ny;
-            }
-          }
+    function drawSponsorBarriers(){
+      for(const b of SPONSOR_BARRIERS){
+        if(b.x<cameraX-65||b.x>cameraX+VIEW_W+65||b.y<cameraY-36||b.y>cameraY+VIEW_H+36)continue;
+        drawSponsorBarrier(b);
+      }
+    }
+
+    const timberA=WAYPOINTS[BUMP_SEG],timberB=WAYPOINTS[BUMP_SEG+1];
+    const timberLength=Math.hypot(timberB.x-timberA.x,timberB.y-timberA.y);
+    const timberTX=(timberB.x-timberA.x)/timberLength,timberTY=(timberB.y-timberA.y)/timberLength;
+    const timberCenter={x:(timberA.x+timberB.x)/2,y:(timberA.y+timberB.y)/2};
+    function timberAlong(x,y){
+      return (x-timberCenter.x)*timberTX+(y-timberCenter.y)*timberTY;
+    }
+    function timberPoint(along,across,z=0){
+      return project(timberCenter.x+timberTX*along-timberTY*across,
+        timberCenter.y+timberTY*along+timberTX*across,z);
+    }
+    function drawTimber(){
+      for(const x of [-15,0,15]){
+        polygon([timberPoint(x-4,-30),timberPoint(x+4,-30),timberPoint(x+4,30),timberPoint(x-4,30)],'#38251a');
+        polygon([timberPoint(x-4,-30,3),timberPoint(x+2,-30,3),timberPoint(x+2,30,3),timberPoint(x-4,30,3)],'#bc8c57','#654226');
+        polygon([timberPoint(x-4,-30,3),timberPoint(x-2,-30,3),timberPoint(x-2,30,3),timberPoint(x-4,30,3)],'#edd0a3');
+      }
+    }
+
+    function jumpHeight(r){
+      return r.jumpTimer>0?Math.sin(Math.PI*(1-r.jumpTimer/JUMP_DURATION))*(r.jumpStyle==='pie'?20:24):0;
+    }
+    // Sorteo independiente en cada salto, también para los rivales.
+    // Ambas técnicas comparten la misma duración y ventana de paso.
+    function startJump(r){
+      r.jumpStyle=Math.random()<.5?'montado':'pie';
+      r.jumpTimer=JUMP_DURATION;
+    }
+    function requestJump(){if(!finished)jumpQueued=true;}
+
+    function fallAtTimber(r){
+      r.fallTimer=FALL_DURATION;r.falls++;
+      r.jumpTimer=0;r.jumpStyle=null;r.stairsTimer=0;r.stairsStyle=null;
+      r.vx=0;r.vy=0;r.speed=0;
+      r.timberCrossing=false;r.timberCleared=true;
+    }
+    function checkPlayerTimber(r){
+      const along=timberAlong(r.x,r.y);
+      if(r.seg!==BUMP_SEG||Math.abs(along)>95){
+        r.timberCrossing=false;r.timberCleared=false;return;
+      }
+      if(r.timberCleared)return;
+      if(Math.abs(along)<=TIMBER_CONTACT){
+        if(r.jumpTimer>0)r.timberCrossing=true;
+        else fallAtTimber(r);
+      }else if(r.timberCrossing){
+        // El salto atravesó los tres tablones antes de tocar tierra.
+        r.timberCrossing=false;r.timberCleared=true;
+      }
+    }
+    function setStairStyle(r,onStairs){
+      if(onStairs){
+        // Una sola tirada al empezar el tramo. No cambia entre peldaños.
+        if(r.stairsTimer<=0||!r.stairsStyle)r.stairsStyle=Math.random()<.5?'hombro':'original';
+        r.stairsTimer=1;
+      }else{
+        r.stairsTimer=0;r.stairsStyle=null;
+      }
+    }
+
+    function updateJumpTimers(r,dt){
+      r.jumpTimer=Math.max(0,r.jumpTimer-dt);
+      if(r.jumpTimer===0)r.jumpStyle=null;
+    }
+
+    function accumulateCobbleMud(r,dt,seg){
+      if(!COBBLE_SEGMENTS.has(seg)&&!MUD_SEGMENTS.has(seg)){r.mudTimer=0;return;}
+      if(r.speed<12)return;
+      r.mudTimer+=dt;
+      while(r.mudTimer>=.55){
+        r.mudTimer-=.55;r.dirt=Math.min(100,r.dirt+(MUD_SEGMENTS.has(seg)?5:7));
+      }
+    }
+
+    function drawTrack(){
+      drawLandscape();
+      ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+      // El borde se dibuja bajo la carretera, no mediante vallas que
+      // puedan atravesar las horquillas o bloquear la trazada.
+      traceTrackPath();ctx.strokeStyle='#25291f';ctx.lineWidth=TRACK_HALF_WIDTH*2+14;ctx.stroke();
+      traceTrackPath();ctx.strokeStyle='#f6f7ed';ctx.lineWidth=TRACK_HALF_WIDTH*2+8;ctx.stroke();
+      ctx.lineCap='butt';ctx.setLineDash([18,18]);
+      traceTrackPath();ctx.strokeStyle='#c72e31';ctx.lineWidth=TRACK_HALF_WIDTH*2+8;ctx.stroke();
+      ctx.setLineDash([]);ctx.lineCap='round';
+      traceTrackPath();ctx.strokeStyle='#76543c';ctx.lineWidth=TRACK_HALF_WIDTH*2;ctx.stroke();
+      for(const i of SAND_SEGMENTS){
+        ctx.beginPath();traceProjectedSegment(WAYPOINTS[i],WAYPOINTS[i+1]);
+        ctx.strokeStyle='#d5b169';ctx.lineWidth=TRACK_HALF_WIDTH*1.84;ctx.stroke();
+      }
+      for(const i of CLIMB_SEGMENTS){
+        ctx.beginPath();traceProjectedSegment(WAYPOINTS[i],WAYPOINTS[i+1]);
+        ctx.strokeStyle='#54351f';ctx.lineWidth=TRACK_HALF_WIDTH*1.84;ctx.stroke();
+      }
+      drawForestMud();
+      drawDirtyCobblestones();
+      traceTrackPath();ctx.setLineDash([14,18]);ctx.strokeStyle='#f5dfb449';ctx.lineWidth=2.8;ctx.stroke();ctx.setLineDash([]);
+      drawNamurStairs3D();drawTimber();
+      drawPitAndFinish();
+      for(const p of PUDDLES){
+        const q=project(p.x,p.y);ctx.beginPath();ctx.ellipse(q.x,q.y,p.rx,p.ry,0,0,Math.PI*2);
+        ctx.fillStyle='#4b98c7';ctx.fill();ctx.strokeStyle='#bfe8ff';ctx.lineWidth=2;ctx.stroke();
+      }
+      ctx.font='bold 19px monospace';ctx.fillStyle='#ffdd97';
+      const label=(x,y,text)=>{const p=mapPoint(x,y),q=project(p.x,p.y);ctx.fillText(text,q.x,q.y);};
+      label(285,247,'ADOQUINES · BARRO');
+      label(552,113,'NAMUR ▲▲▲');
+      label(377,351,'TALUD DEL BOSQUE');
+      label(415,390,'ARENA');
+      label(514,422,'TABLONES');
+      label(618,217,'META');
+      ctx.restore();
+    }
+
+    // Busca únicamente la parte próxima del recorrido para impedir atajos
+    // entre las dos rectas cercanas a meta. No corrige el ángulo del jugador.
+    function playerRouteInfo(x, y, previous) {
+      let best = null;
+      const lapBase = Math.floor(previous / ROUTE_LENGTH) * ROUTE_LENGTH;
+      for (let i=0; i<ROUTE.length-1; i++) {
+        const a=ROUTE[i], b=ROUTE[i+1];
+        for (const shift of [-ROUTE_LENGTH, 0, ROUTE_LENGTH]) {
+          const start=lapBase+shift+a.d, end=lapBase+shift+b.d;
+          if (end < previous-64 || start > previous+64) continue;
+          const q=distToSegment(x,y,a.x,a.y,b.x,b.y);
+          const d=start+(end-start)*q.t;
+          if (Math.abs(d-previous)>64) continue;
+          if (!best || q.dist < best.dist) best={...q,d,seg:b.seg};
         }
       }
-      for (const b of BARRIERS) {
-        const hit = distToSegment(r.x, r.y, b.x1, b.y1, b.x2, b.y2);
-        const minDist = r.radius + 4;
-        if (hit.dist < minDist) {
-          const nx = (r.x - hit.cx) / (hit.dist || 1);
-          const ny = (r.y - hit.cy) / (hit.dist || 1);
-          r.x = hit.cx + nx * minDist;
-          r.y = hit.cy + ny * minDist;
-          const dot = r.vx * nx + r.vy * ny;
-          if (dot < 0) {
-            r.vx -= 1.45 * dot * nx;
-            r.vy -= 1.45 * dot * ny;
-          }
-        }
+      return best || {...routeAt(previous),cx:x,cy:y,dist:0,d:previous};
+    }
+
+    function constrainPlayer(r,previous){
+      let info=playerRouteInfo(r.x,r.y,previous);
+      const safe=TRACK_HALF_WIDTH-r.radius-3;
+      const q=pitMetrics(r.x,r.y);
+      const inPitRoad=info.seg===PIT_SEG&&q.t>.05&&q.t<.95&&q.lateral>=0&&q.lateral<=safe+pitOffset(q.t);
+      if(info.dist>safe&&!inPitRoad){
+        const nx=(r.x-info.cx)/info.dist,ny=(r.y-info.cy)/info.dist;
+        r.x=info.cx+nx*safe;r.y=info.cy+ny*safe;
+        const dot=r.vx*nx+r.vy*ny;if(dot>0){r.vx-=dot*nx;r.vy-=dot*ny;}
       }
-      // Segunda protección: limita la posición respecto al eje del circuito.
-      // Evita que un jugador atraviese una valla por exceso de velocidad
-      // o por saltarse un segmento de colisión entre dos fotogramas.
-      const trackInfo = nearestTrackInfo(r.x, r.y);
-      const safeTrackRadius = TRACK_HALF_WIDTH + 12 - r.radius - 5;
-      if (trackInfo.dist > safeTrackRadius) {
-        const nx = (r.x - trackInfo.cx) / (trackInfo.dist || 1);
-        const ny = (r.y - trackInfo.cy) / (trackInfo.dist || 1);
-        r.x = trackInfo.cx + nx * safeTrackRadius;
-        r.y = trackInfo.cy + ny * safeTrackRadius;
-        const outwardSpeed = r.vx * nx + r.vy * ny;
-        if (outwardSpeed > 0) {
-          r.vx -= outwardSpeed * 1.65 * nx;
-          r.vy -= outwardSpeed * 1.65 * ny;
-        }
+      return playerRouteInfo(r.x,r.y,previous);
+    }
+
+    function updateManualPlayer(r,dt) {
+      updateJumpTimers(r,dt);
+      if(r.fallTimer>0){
+        r.fallTimer=Math.max(0,r.fallTimer-dt);
+        r.vx=0;r.vy=0;r.speed=0;jumpQueued=false;
+        return;
       }
-      r.x = Math.max(24, Math.min(W - 24, r.x));
-      r.y = Math.max(24, Math.min(H - 24, r.y));
+      const current=playerRouteInfo(r.x,r.y,r.distance);
+      const p=routeAt(r.distance);
+      const puddle=inPuddle(r.x,r.y);
+      if(puddle&&!r.puddleContact) r.dirt=Math.min(100,r.dirt+20);
+      r.puddleContact=puddle;
+      accumulateCobbleMud(r,dt,current.seg);
+      if(r.pitCooldown>0) r.pitCooldown=Math.max(0,r.pitCooldown-dt);
+      if(pitBoxContains(r.x,r.y)&&r.dirt>=60&&r.pitCooldown<=0) showBikeChange(r,'BOXES');
+      if(r.dirt>=100) showBikeChange(r,'100% BARRO');
+      r.inPit=current.seg===PIT_SEG&&pitMetrics(r.x,r.y).lateral>30;
+
+      const a=WAYPOINTS[STAIR_SEG],b=WAYPOINTS[STAIR_SEG+1];
+      const stair=distToSegment(p.x,p.y,a.x,a.y,b.x,b.y);
+      const stairs=current.seg===STAIR_SEG&&stair.t>=0.28&&stair.t<=0.69;
+      setStairStyle(r,stairs);
+      if(jumpQueued){
+        if(!stairs&&r.jumpTimer<=0)startJump(r);
+        jumpQueued=false;
+      }
+      const steering=Number(keys.right)-Number(keys.left);
+      r.angle+=steering*(puddle?2.9:4.2)*dt;
+      let target=155;
+      if(SAND_SEGMENTS.has(current.seg))target*=0.78;
+      if(CLIMB_SEGMENTS.has(current.seg))target*=0.88;
+      if(puddle)target*=0.88;
+      if(COBBLE_SEGMENTS.has(current.seg))target*=0.81;
+      if(MUD_SEGMENTS.has(current.seg))target*=0.85;
+      target*=slopeSpeed(r.x,r.y,r.angle);
+
+      if(r.inPit)target*=0.75;
+      if(keys.up)target*=1.32;
+      if(stairs)target=Math.min(target,78);
+      if(keys.down)target=18;
+      const responsiveness=1-Math.exp(-dt*9);
+      r.vx+=(Math.cos(r.angle)*target-r.vx)*responsiveness;
+      r.vy+=(Math.sin(r.angle)*target-r.vy)*responsiveness;
+      // La bici tiende a desplazarse cuesta abajo en los taludes: el
+      // jugador conserva el control total del manillar para corregirlo.
+      if(OFFCAMBER_SEGMENTS.has(current.seg)){
+        const gx=slopeAt(r.x,r.y,0),gy=slopeAt(r.x,r.y,Math.PI/2);
+        r.vx-=gx*95*dt;r.vy-=gy*95*dt;
+      }
+      r.oldY=r.y;
+      r.x+=r.vx*dt;r.y+=r.vy*dt;
+      const next=constrainPlayer(r,r.distance);
+      r.speed=Math.hypot(r.vx,r.vy);
+      // Se permite retroceder, pero no sumar una vuelta por cruzar la meta
+      // en sentido contrario. La distancia continúa de una vuelta a otra.
+      r.distance=clamp(next.d,-60,ROUTE_LENGTH*LAPS_TO_WIN);
+      r.seg=next.seg;
+      r.lap=clamp(Math.floor(r.distance/ROUTE_LENGTH)+1,1,LAPS_TO_WIN+1);
+      r.progress=Math.max(0,r.distance);
+      checkPlayerTimber(r);
+      if(r.distance>=ROUTE_LENGTH*LAPS_TO_WIN-0.01) r.finishedAt=raceTime;
     }
 
     function updatePhysics(dt) {
-      if (!finished) raceTime += dt;
-
+      if (riders.some(r => r.finishedAt === null)) raceTime += dt;
+      const frameTime = raceTime;
       for (const r of riders) {
-        const info = nearestTrackInfo(r.x, r.y);
-
-        // Todos los corredores desmontan automáticamente al entrar en las escaleras.
-        if (info.seg !== 8) r.stairsCooldown = false;
-        if (r.stairsTimer > 0) {
-          r.stairsTimer = Math.max(0, r.stairsTimer - dt);
-          const carrySpeed = 78;
-          r.vx = Math.cos(r.angle) * carrySpeed;
-          r.vy = Math.sin(r.angle) * carrySpeed;
-          r.x += r.vx * dt; r.y += r.vy * dt;
-          resolveBarrierCollisions(r);
-          const stairInfo = nearestTrackInfo(r.x, r.y);
-          r.seg = stairInfo.seg;
-          r.progress = (r.lap - 1) * WAYPOINTS.length + stairInfo.seg + stairInfo.t;
-          continue;
+        if (r.finishedAt !== null) continue;
+        if (r.id === playerId) { updateManualPlayer(r, dt); continue; }
+        updateJumpTimers(r,dt);
+        const p = routeAt(r.distance);
+        const along=timberAlong(p.x,p.y);
+        if(p.seg===BUMP_SEG&&along>=-88&&along<=-43&&r.jumpTimer<=0&&!r.timberCleared){
+          startJump(r);r.timberCleared=true;
         }
-        if (info.seg === 8 && info.t >= 0.34 && info.t <= 0.62 && !r.stairsCooldown) {
-          r.stairsTimer = 1.65;
-          r.stairsCooldown = true;
-          r.vx = Math.cos(r.angle) * 78; r.vy = Math.sin(r.angle) * 78;
-          continue;
+        if(p.seg!==BUMP_SEG||Math.abs(along)>100)r.timberCleared=false;
+        if (r.pitCooldown > 0) r.pitCooldown = Math.max(0, r.pitCooldown-dt);
+
+        // Desvío por boxes solamente al llegar a la recta correspondiente.
+        if(!r.inPit&&p.seg===PIT_SEG&&pitMetrics(p.x,p.y).t<.14&&r.dirt>=60&&r.pitCooldown<=0){
+          r.inPit=true;r.pitChanged=false;
         }
+        if(r.inPit&&p.seg!==PIT_SEG)r.inPit=false;
 
-        const onPuddle = inPuddle(r.x, r.y);
-        const onSand = SAND_SEGMENTS.has(info.seg);
-        const onClimb = CLIMB_SEGMENTS.has(info.seg);
-        const onPlanks = inRect(r.x, r.y, PLANKS_ZONE);
-        const speed = Math.hypot(r.vx, r.vy);
-
-        let thrust = 265, drag = 0.982, turnRate = 3.5;
-        if (onSand) { thrust *= 0.82; drag = 0.968; }
-        if (onPlanks) { thrust *= 0.78; }
-        if (onClimb) { thrust *= (info.seg === 8 ? 0.82 : 1.14); }
-        if (onPuddle) { turnRate *= 0.62; drag = 0.992; }
-        if (info.dist > TRACK_HALF_WIDTH) { thrust *= 0.65; drag = 0.952; }
-
-        let throttle = 0, steer = 0;
-        if (r.id === playerId && !finished) {
-          throttle = 0.88;
-          if (keys.up) throttle = 1.18;
-          if (keys.down) {
-            throttle = -0.85;
-            if (onPuddle) drag = 0.95;
-          }
-          if (keys.left) steer -= 1;
-          if (keys.right) steer += 1;
-          if (!keys.down && speed < 35) throttle = 1.25;
-        } else {
-          const target = WAYPOINTS[(info.seg + 2) % WAYPOINTS.length];
-          const desired = Math.atan2(target.y - r.y, target.x - r.x);
-          let diff = desired - r.angle;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          steer = Math.max(-1, Math.min(1, diff * 2.8));
-          if (speed < 35) {
-            r.angle += diff * 0.25;
-            throttle = 1.2;
-          } else {
-            throttle = onPuddle ? 0.85 : 0.98;
-          }
+        const onPuddle = inPuddle(r.x,r.y);
+        if (onPuddle && !r.puddleContact) r.dirt = Math.min(100,r.dirt+20);
+        r.puddleContact = onPuddle;
+        accumulateCobbleMud(r,dt,p.seg);
+        if (r.dirt >= 100 && !r.inPit) showBikeChange(r,'100% BARRO');
+        if (r.inPit && !r.pitChanged && pitBoxContains(r.x,r.y)) {
+          showBikeChange(r,'BOXES'); r.pitChanged = true;
         }
 
-        r.angle += steer * turnRate * dt;
-        r.vx = (r.vx + Math.cos(r.angle) * throttle * thrust * dt) * drag;
-        r.vy = (r.vy + Math.sin(r.angle) * throttle * thrust * dt) * drag;
-        r.x += r.vx * dt;
-        r.y += r.vy * dt;
-        resolveBarrierCollisions(r);
+        const onSand = SAND_SEGMENTS.has(p.seg), onClimb = CLIMB_SEGMENTS.has(p.seg);
+        const stairStart=WAYPOINTS[STAIR_SEG], stairEnd=WAYPOINTS[STAIR_SEG+1];
+        const stair = distToSegment(p.x,p.y,stairStart.x,stairStart.y,stairEnd.x,stairEnd.y);
+        const onStairs = p.seg===STAIR_SEG && stair.t>=0.28 && stair.t<=0.69;
+        setStairStyle(r,onStairs);
+        const variation = 1 + 0.035 * Math.sin(r.distance/160 + r.id*2.1);
+        let target = [175,178,176,174][r.id]*variation;
+        if (onSand) target *= 0.78;
+        if (onClimb) target *= 0.88;
+        if (onPuddle) target *= 0.89;
+        if(COBBLE_SEGMENTS.has(p.seg))target*=0.81;
+        if(MUD_SEGMENTS.has(p.seg))target*=0.85;
+        target*=slopeSpeed(p.x,p.y,p.angle);
 
-        const prevSeg = r.seg;
-        r.seg = info.seg;
-        if (prevSeg >= WAYPOINTS.length - 3 && r.seg <= 1 && r.progress > WAYPOINTS.length * 0.6) {
-          r.lap += 1;
-          if (r.lap > LAPS_TO_WIN && r.finishedAt === null) {
-            r.finishedAt = raceTime;
-          }
-          if (r.id === playerId && r.lap > LAPS_TO_WIN && !finished) {
-            finished = true;
-            if (!bestTime || raceTime < bestTime) {
-              bestTime = raceTime;
-              localStorage.setItem('klassiekers_cx_best', bestTime.toFixed(2));
-            }
-            const rank = [...riders].sort((a, b) => b.progress - a.progress).findIndex(x => x.id === playerId) + 1;
-            document.getElementById('overlayTitle').textContent = rank === 1 ? '¡VICTORIA!' : `POSICIÓN ${rank}º`;
-            document.getElementById('overlayText').textContent = `Tiempo: ${raceTime.toFixed(2)}s`;
-            document.getElementById('overlay').classList.add('show');
-          }
-        }
-        r.progress = (r.lap - 1) * WAYPOINTS.length + r.seg + info.t;
+        if (r.inPit) target *= 0.75;
+        // Frenar para curvas cerradas, incluido el giro antes de meta.
+        const future=routeAt(r.distance+28), past=routeAt(r.distance-12);
+        const turn=Math.abs(Math.atan2(Math.sin(future.angle-past.angle),Math.cos(future.angle-past.angle)));
+        target *= 1 - Math.min(0.36,turn*0.25);
+        if (onStairs) target = 78;
+        r.speed += (target-r.speed)*(1-Math.exp(-dt*5));
+
+        r.distance = Math.min(ROUTE_LENGTH*LAPS_TO_WIN, r.distance+r.speed*dt);
+        const next=riderPosition(r,r.distance);
+        const ahead=riderPosition(r,r.distance+2);
+        r.x=next.x; r.y=next.y; r.seg=next.seg;
+        r.angle=Math.atan2(ahead.y-next.y,ahead.x-next.x);
+        r.lap=clamp(Math.floor(r.distance/ROUTE_LENGTH)+1,1,LAPS_TO_WIN+1);
+        r.progress=r.distance;
+        if (r.distance >= ROUTE_LENGTH*LAPS_TO_WIN) r.finishedAt=frameTime;
       }
 
-      for (let i = 0; i < riders.length; i++) {
-        for (let j = i + 1; j < riders.length; j++) {
-          const a = riders[i], b = riders[j];
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const dist = Math.hypot(dx, dy) || 0.001;
-          const minDist = a.radius + b.radius;
-          if (dist < minDist) {
-            const nx = dx / dist, ny = dy / dist;
-            const overlap = (minDist - dist) * 0.5;
-            a.x -= nx * overlap; a.y -= ny * overlap;
-            b.x += nx * overlap; b.y += ny * overlap;
-            const sepVel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-            if (sepVel < 0) {
-              const impulse = -(1 + 0.88) * sepVel * 0.5;
-              a.vx -= impulse * nx; a.vy -= impulse * ny;
-              b.vx += impulse * nx; b.vy += impulse * ny;
-            }
-          }
+      const p=riders[playerId];
+      if (!finished && p.finishedAt !== null) {
+        finished=true;
+        if (!bestTime || raceTime < bestTime) {
+          bestTime=raceTime;
+          localStorage.setItem('klassiekers_cx_namur2025_saltos_aleatorios_best',bestTime.toFixed(2));
+          updateBestHud();
         }
+        const rank=[...riders].sort((a,b)=>(a.finishedAt??Infinity)-(b.finishedAt??Infinity) || b.progress-a.progress).findIndex(r=>r.id===playerId)+1;
+        document.getElementById('overlayTitle').textContent=rank===1?'¡VICTORIA!':`POSICIÓN ${rank}º`;
+        document.getElementById('overlayText').textContent=`Tiempo: ${raceTime.toFixed(2)}s`;
+        document.getElementById('overlay').classList.add('show');
       }
     }
 
+    function drawFallenRider(r){
+      const p=project(r.x,r.y);
+      const q=project(r.x+Math.cos(r.angle)*6,r.y+Math.sin(r.angle)*6);
+      ctx.save();ctx.translate(p.x,p.y);
+      ctx.rotate(Math.atan2(q.y-p.y,q.x-p.x));
+      ctx.lineCap='round';ctx.lineJoin='round';
+      // Bicycle lying sideways behind the rider.
+      ctx.save();ctx.translate(-15,-12);ctx.rotate(-.63);
+      ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(0,3,22,10,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#14191d';ctx.lineWidth=3.1;
+      for(const x of [-13,13]){ctx.beginPath();ctx.arc(x,0,7,0,Math.PI*2);ctx.stroke();}
+      ctx.strokeStyle=r.ball;ctx.lineWidth=2.8;
+      ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-5,-9);ctx.lineTo(3,0);ctx.lineTo(-13,0);
+      ctx.moveTo(-5,-9);ctx.lineTo(8,-9);ctx.lineTo(13,0);ctx.lineTo(3,0);ctx.lineTo(8,-9);ctx.stroke();
+      ctx.strokeStyle='#d5d9de';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(8,-9);ctx.lineTo(9,-14);ctx.lineTo(14,-14);ctx.stroke();
+      ctx.fillStyle='#14191d';ctx.fillRect(-8,-12,7,3);ctx.restore();
+      // The rider remains separated from the bike for the full penalty.
+      ctx.save();ctx.translate(17,11);ctx.rotate(.95);
+      ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,2,14,22,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#1a2028';ctx.lineWidth=5;
+      ctx.beginPath();ctx.moveTo(-3,6);ctx.lineTo(-9,15);ctx.lineTo(-13,22);
+      ctx.moveTo(3,6);ctx.lineTo(8,15);ctx.lineTo(6,23);
+      ctx.moveTo(-5,-3);ctx.lineTo(-14,-7);ctx.lineTo(-17,-2);
+      ctx.moveTo(5,-3);ctx.lineTo(13,-9);ctx.lineTo(18,-7);ctx.stroke();
+      ctx.fillStyle=r.ball;drawRoundRect(-7,-8,14,17,4);ctx.fill();
+      ctx.strokeStyle='#111820';ctx.lineWidth=1.5;ctx.stroke();
+      if(r.stripe==='rainbow') ['#0055a4','#e11d2a','#111','#facc15','#16a34a'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(-5,-5+i*2,10,1.5);});
+      ctx.fillStyle='#edbd94';ctx.beginPath();ctx.arc(0,-12,5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=r.helmet;ctx.beginPath();ctx.arc(0,-14,5.5,Math.PI,Math.PI*2);ctx.fill();
+      if(r.id===playerId){ctx.strokeStyle='#ffd166';ctx.lineWidth=1.7;ctx.beginPath();ctx.ellipse(0,2,14,23,0,0,Math.PI*2);ctx.stroke();}
+      ctx.restore();ctx.restore();
+    }
+
+    function drawDismountedJump(r,phase){
+      // Dibujado en la misma perspectiva local que el corredor montado.
+      // El ciclista se separa de la bici, la sostiene y vuelve a acercarse
+      // al manillar antes de recuperar el sprite montado.
+      const separation=smooth(phase/.20)*smooth((1-phase)/.20);
+      const lift=Math.sin(Math.PI*phase);
+      ctx.lineCap='round';ctx.lineJoin='round';
+
+      // Bici elevada junto al ciclista; las dos ruedas y el cuadro visibles.
+      ctx.save();ctx.translate(-3,-8-13*separation);
+      ctx.rotate(-.16-.24*lift);
+      ctx.strokeStyle='#111820';ctx.lineWidth=3.7;
+      for(const x of [-14,14]){
+        ctx.beginPath();ctx.arc(x,0,7.3,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='#879199';ctx.lineWidth=.9;
+        ctx.beginPath();ctx.moveTo(x-5,0);ctx.lineTo(x+5,0);ctx.moveTo(x,-5);ctx.lineTo(x,5);ctx.stroke();
+        ctx.strokeStyle='#111820';ctx.lineWidth=3.7;
+      }
+      ctx.fillStyle='#18212a';ctx.beginPath();ctx.arc(-14,0,1.8,0,Math.PI*2);ctx.arc(14,0,1.8,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=r.ball;ctx.lineWidth=2.7;
+      ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(-5,-10);ctx.lineTo(3,0);ctx.lineTo(-14,0);
+      ctx.moveTo(-5,-10);ctx.lineTo(8,-10);ctx.lineTo(14,0);ctx.lineTo(3,0);ctx.lineTo(8,-10);ctx.stroke();
+      ctx.strokeStyle='#e2e8ef';ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.moveTo(8,-10);ctx.lineTo(10,-16);ctx.lineTo(15,-16);ctx.stroke();
+      ctx.fillStyle='#151b22';ctx.fillRect(-9,-13,8,3);
+      ctx.restore();
+
+      // Salto de vallas atlético: pierna de ataque estirada hacia
+      // delante, rodilla de arrastre doblada y tronco inclinado.
+      // Las fases de impulso y aterrizaje vuelven a cerrar las piernas.
+      const hurdle=smooth((phase-.10)/.30)*smooth((.92-phase)/.28);
+      const mix=(a,b)=>a+(b-a)*hurdle;
+      ctx.save();ctx.translate(1,8+7*separation);
+      const hip={x:0,y:5},shoulder={x:mix(1,9),y:mix(-8,-7)};
+      const head={x:shoulder.x+2,y:shoulder.y-7};
+      const frontKnee={x:mix(7,17),y:mix(14,3)};
+      const frontFoot={x:mix(10,32),y:mix(24,4)};
+      const rearKnee={x:mix(-8,-18),y:mix(15,9)};
+      const rearFoot={x:mix(-12,-8),y:mix(24,21)};
+
+      // Pierna trasera (se dibuja primero para mostrar el pliegue).
+      ctx.strokeStyle='#111922';ctx.lineWidth=7;
+      ctx.beginPath();ctx.moveTo(hip.x-3,hip.y+1);ctx.lineTo(rearKnee.x,rearKnee.y);ctx.stroke();
+      ctx.strokeStyle='#d5a77f';ctx.lineWidth=4.8;
+      ctx.beginPath();ctx.moveTo(rearKnee.x,rearKnee.y);ctx.lineTo(rearFoot.x,rearFoot.y);ctx.stroke();
+      ctx.strokeStyle='#f0f3f5';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(rearFoot.x,rearFoot.y);ctx.lineTo(rearFoot.x+6,rearFoot.y-1);ctx.stroke();
+      ctx.strokeStyle='#222b31';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(rearFoot.x,rearFoot.y+2);ctx.lineTo(rearFoot.x+6,rearFoot.y+1);ctx.stroke();
+
+      // Pierna de ataque: punta de la zapatilla hacia la siguiente valla.
+      ctx.strokeStyle='#18212b';ctx.lineWidth=7;
+      ctx.beginPath();ctx.moveTo(hip.x+3,hip.y);ctx.lineTo(frontKnee.x,frontKnee.y);ctx.stroke();
+      ctx.strokeStyle='#edbd94';ctx.lineWidth=4.8;
+      ctx.beginPath();ctx.moveTo(frontKnee.x,frontKnee.y);ctx.lineTo(frontFoot.x,frontFoot.y);ctx.stroke();
+      ctx.strokeStyle='#f5f7fa';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(frontFoot.x,frontFoot.y);ctx.lineTo(frontFoot.x+6,frontFoot.y-1);ctx.stroke();
+      ctx.strokeStyle='#222b31';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(frontFoot.x,frontFoot.y+2);ctx.lineTo(frontFoot.x+6,frontFoot.y+1);ctx.stroke();
+
+      // Brazo libre por delante y otro brazo sosteniendo la bicicleta.
+      ctx.strokeStyle='#17212b';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(shoulder.x+2,shoulder.y+1);ctx.lineTo(shoulder.x+12,shoulder.y+4);ctx.stroke();
+      ctx.strokeStyle='#e8b48c';ctx.lineWidth=3.6;
+      ctx.beginPath();ctx.moveTo(shoulder.x+12,shoulder.y+4);ctx.lineTo(shoulder.x+20,shoulder.y-3);ctx.stroke();
+      ctx.strokeStyle='#17212b';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(shoulder.x-2,shoulder.y);ctx.lineTo(-7,-12);ctx.stroke();
+      ctx.strokeStyle='#edbd94';ctx.lineWidth=3.6;
+      ctx.beginPath();ctx.moveTo(-7,-12);ctx.lineTo(-5,-25);ctx.stroke();
+
+      // Maillot inclinado sobre la pierna de ataque.
+      const dx=shoulder.x-hip.x,dy=shoulder.y-hip.y,len=Math.hypot(dx,dy);
+      const nx=-dy/len,ny=dx/len;
+      polygon([{x:shoulder.x+nx*6,y:shoulder.y+ny*6},{x:shoulder.x-nx*6,y:shoulder.y-ny*6},
+        {x:hip.x-nx*5,y:hip.y-ny*5},{x:hip.x+nx*5,y:hip.y+ny*5}],r.ball,'#101820');
+      ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(Math.atan2(dy,dx)+Math.PI/2);
+      if(r.stripe==='rainbow') ['#0055a4','#e11d2a','#111','#facc15','#16a34a'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(-4,-11+i*2,8,1.5);});
+      else if(r.stripe==='pinarello'){ctx.fillStyle='#7dd7ff';ctx.fillRect(-4,-8,8,2);}
+      else{ctx.fillStyle='#14191d';ctx.fillRect(-4,-9,8,3);}
+      ctx.restore();
+      ctx.fillStyle='#e8b48c';ctx.beginPath();ctx.arc(head.x,head.y,5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=r.helmet;ctx.beginPath();ctx.ellipse(head.x-1,head.y-2,6,4.7,-.20,Math.PI,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#101820';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.restore();
+      if(r.id===playerId){
+        ctx.strokeStyle='#ffd166';ctx.lineWidth=1.7;ctx.beginPath();ctx.ellipse(4,1,39,34,0,0,Math.PI*2);ctx.stroke();
+      }
+    }
+
+    function drawShoulderClimb(r){
+      const gait=r.distance*.105+r.id*.65,step=Math.sin(gait);
+      const bounce=Math.abs(step)*2.2;
+      ctx.save();ctx.translate(0,-bounce);
+      ctx.lineCap='round';ctx.lineJoin='round';
+
+      // Bicicleta atravesada en el hombro: rueda trasera levantada,
+      // tija y tubo superior pegados al cuello, rueda delantera baja.
+      ctx.save();ctx.translate(-9,-7);ctx.rotate(.58+step*.055);
+      ctx.strokeStyle='#101820';ctx.lineWidth=4;
+      for(const wx of [-17,17]){
+        ctx.beginPath();ctx.arc(wx,0,9,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='#89939c';ctx.lineWidth=.85;
+        ctx.beginPath();for(let i=0;i<5;i++){
+          const a=i*Math.PI/5;ctx.moveTo(wx+Math.cos(a)*7,Math.sin(a)*7);
+          ctx.lineTo(wx-Math.cos(a)*7,-Math.sin(a)*7);
+        }ctx.stroke();
+        ctx.fillStyle='#19242b';ctx.beginPath();ctx.arc(wx,0,1.9,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#101820';ctx.lineWidth=4;
+      }
+      ctx.strokeStyle=r.ball;ctx.lineWidth=3.1;
+      ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(-7,-12);ctx.lineTo(3,0);ctx.lineTo(-17,0);
+      ctx.moveTo(-7,-12);ctx.lineTo(10,-11);ctx.lineTo(17,0);ctx.lineTo(3,0);ctx.lineTo(10,-11);ctx.stroke();
+      ctx.strokeStyle='#e3e7ed';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(10,-11);ctx.lineTo(12,-17);ctx.lineTo(18,-17);ctx.stroke();
+      ctx.fillStyle='#111820';ctx.fillRect(-10,-15,8,2.7);
+      ctx.strokeStyle='#253039';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(3,0,3.8,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+
+      // Silueta del corredor en perfil, inclinado hacia la subida.
+      const hip={x:0,y:8},sh={x:6,y:-8},head={x:11,y:-18};
+      const mix=(a,b,t)=>a+(b-a)*t;
+      function leg(phase,behind){
+        const lift=(Math.sin(phase)+1)/2;
+        const knee={x:mix(-13,15,lift),y:mix(17,2,lift)};
+        const foot={x:mix(-18,10,lift),y:mix(24,16,lift)};
+        ctx.strokeStyle=behind?'#16212a':'#25313c';ctx.lineWidth=6;
+        ctx.beginPath();ctx.moveTo(hip.x+(behind?-2:2),hip.y);ctx.lineTo(knee.x,knee.y);ctx.lineTo(foot.x,foot.y);ctx.stroke();
+        ctx.strokeStyle='#f0f3f5';ctx.lineWidth=3.8;
+        ctx.beginPath();ctx.moveTo(foot.x,foot.y);ctx.lineTo(foot.x+6,foot.y-1);ctx.stroke();
+        ctx.strokeStyle='#12191f';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(foot.x,foot.y+2);ctx.lineTo(foot.x+6,foot.y+1);ctx.stroke();
+      }
+      leg(gait+Math.PI,true);leg(gait,false);
+      // El brazo exterior acompaña el esfuerzo de subir los escalones.
+      const elbow={x:13+5*step,y:1-3*step},hand={x:19+4*step,y:-4-6*step};
+      ctx.strokeStyle='#1f2a35';ctx.lineWidth=4.5;
+      ctx.beginPath();ctx.moveTo(sh.x+2,sh.y+1);ctx.lineTo(elbow.x,elbow.y);ctx.stroke();
+      ctx.strokeStyle='#e3ae83';ctx.lineWidth=3.5;
+      ctx.beginPath();ctx.moveTo(elbow.x,elbow.y);ctx.lineTo(hand.x,hand.y);ctx.stroke();
+
+      const dx=sh.x-hip.x,dy=sh.y-hip.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+      polygon([{x:sh.x+nx*7,y:sh.y+ny*7},{x:sh.x-nx*7,y:sh.y-ny*7},
+        {x:hip.x-nx*5,y:hip.y-ny*5},{x:hip.x+nx*5,y:hip.y+ny*5}],r.ball,'#101820');
+      ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(Math.atan2(dy,dx)+Math.PI/2);
+      if(r.stripe==='rainbow') ['#0055a4','#e11d2a','#111','#facc15','#16a34a'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(-4,-12+i*2,8,1.5);});
+      else if(r.stripe==='pinarello'){ctx.fillStyle='#75c7fc';ctx.fillRect(-4,-9,8,2);}
+      else{ctx.fillStyle='#161d22';ctx.fillRect(-4,-10,8,4);}
+      ctx.restore();
+
+      // Mano agarrando el tubo junto al hombro, como en la técnica CX.
+      ctx.strokeStyle='#1b2630';ctx.lineWidth=4.5;
+      ctx.beginPath();ctx.moveTo(sh.x-3,sh.y);ctx.lineTo(-4,-2);ctx.stroke();
+      ctx.strokeStyle='#edbd94';ctx.lineWidth=3.9;
+      ctx.beginPath();ctx.moveTo(-4,-2);ctx.lineTo(-4,-15);ctx.stroke();
+      ctx.fillStyle='#edbd94';ctx.beginPath();ctx.arc(-4,-15,2.5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#e8b48c';ctx.beginPath();ctx.ellipse(head.x,head.y,5.5,5.1,.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=r.helmet;ctx.beginPath();ctx.ellipse(head.x-1,head.y-2,6.6,4.7,.2,Math.PI,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#101820';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.strokeStyle='#b9c9d4';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(head.x-4,head.y-4);ctx.lineTo(head.x+1,head.y-6);ctx.stroke();
+
+      if(r.id===playerId){
+        ctx.strokeStyle='#ffd166';ctx.lineWidth=1.8;
+        ctx.beginPath();ctx.ellipse(0,-1,35,34,0,0,Math.PI*2);ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function drawRider(r) {
+      if(r.fallTimer>0){drawFallenRider(r);return;}
       ctx.save();
-      ctx.translate(r.x, r.y);
-      ctx.rotate(r.angle);
+      const z=jumpHeight(r)+(r.stairsTimer>0?3:0);
+      const ground=project(r.x,r.y);
+      const position=project(r.x,r.y,z);
+      const front=project(r.x+Math.cos(r.angle)*6,r.y+Math.sin(r.angle)*6,z);
+      if(z>0||namurHeight(r.x,r.y)>0){
+        ctx.fillStyle='rgba(15,12,8,.35)';
+        ctx.beginPath();ctx.ellipse(ground.x+2,ground.y+6,13,5,0,0,Math.PI*2);ctx.fill();
+      }
+      ctx.translate(position.x,position.y);
+      ctx.rotate(Math.atan2(front.y-position.y,front.x-position.x));
+      const jumpPhase=1-r.jumpTimer/JUMP_DURATION;
+      if(r.jumpTimer>0&&r.jumpStyle==='pie'&&jumpPhase>.065&&jumpPhase<.94){
+        drawDismountedJump(r,jumpPhase);
+        ctx.restore();return;
+      }
+      if(r.stairsTimer>0&&r.stairsStyle==='hombro'){
+        drawShoulderClimb(r);ctx.restore();return;
+      }
       if (r.stairsTimer > 0) {
-        // Corredor animado: zancada alterna, brazos y bicicleta levantada al hombro.
         const run = Math.sin(raceTime * 15 + r.id * 1.7);
         const run2 = Math.sin(raceTime * 15 + r.id * 1.7 + Math.PI);
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
-        // Piernas en movimiento y zapatillas.
         ctx.strokeStyle = '#17212b'; ctx.lineWidth = 4.5;
         ctx.beginPath();
         ctx.moveTo(-2, 5); ctx.lineTo(-7 + run * 7, 12 + run2 * 5);
@@ -594,20 +1457,17 @@
         ctx.moveTo(-12 + run * 10, 17 + run2 * 7); ctx.lineTo(-16 + run * 10, 17 + run2 * 7);
         ctx.moveTo(12 + run2 * 10, 17 + run * 7); ctx.lineTo(16 + run2 * 10, 17 + run * 7); ctx.stroke();
 
-        // Tronco inclinado y maillot.
         ctx.fillStyle = r.ball; ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(6, -8); ctx.lineTo(7, 6); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
         if (r.stripe === 'rainbow') {
           ['#0055a4','#e11d2a','#111111','#facc15','#16a34a'].forEach((c,i) => { ctx.fillStyle=c; ctx.fillRect(-5, -6+i*2.1, 10, 1.5); });
         }
-        // Cabeza y casco.
         ctx.fillStyle = '#e8b58c'; ctx.beginPath(); ctx.arc(1, -12, 5, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = r.helmet; ctx.beginPath(); ctx.arc(1, -14, 5.2, Math.PI, Math.PI*2); ctx.fill();
         ctx.strokeStyle = '#17212b'; ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.moveTo(-4, -5); ctx.lineTo(-9 + run2*2, -1); ctx.lineTo(-7, 2);
         ctx.moveTo(5, -5); ctx.lineTo(9 + run*2, -2); ctx.lineTo(8, 1); ctx.stroke();
 
-        // Bicicleta levantada por encima del hombro, coloreada como el maillot.
         ctx.save(); ctx.translate(-1, -27); ctx.rotate(-0.18 + run * 0.035);
         ctx.strokeStyle = '#101820'; ctx.lineWidth = 5; ctx.beginPath();
         ctx.arc(-12, 0, 6, 0, Math.PI*2); ctx.arc(12, 0, 6, 0, Math.PI*2); ctx.stroke();
@@ -620,30 +1480,88 @@
         ctx.restore(); return;
       }
       ctx.fillStyle = '#14181d';
-      ctx.fillRect(-22, -3, 10, 6);
-      ctx.fillRect(12, -3, 10, 6);
+      ctx.fillRect(-20, -2.5, 9, 5);
+      ctx.fillRect(11, -2.5, 9, 5);
       ctx.beginPath(); ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
       ctx.fillStyle = r.ball; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0d1117'; ctx.stroke();
 
       if (r.stripe === 'rainbow') {
         ['#0055a4', '#e11d2a', '#111111', '#facc15', '#16a34a'].forEach((c, idx) => {
-          ctx.fillStyle = c; ctx.fillRect(-r.radius + 2, -5.5 + idx * 2.2, (r.radius - 2) * 2, 2);
+          ctx.fillStyle = c; ctx.fillRect(-r.radius + 2, -5 + idx * 2, (r.radius - 2) * 2, 1.8);
         });
       } else if (r.stripe === 'pinarello') {
-        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(-8, -5); ctx.lineTo(8, 4); ctx.stroke();
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(7, 3.5); ctx.stroke();
       } else {
-        ctx.fillStyle = '#14181d'; ctx.fillRect(-r.radius + 2, -3.5, (r.radius - 2) * 2, 7);
+        ctx.fillStyle = '#14181d'; ctx.fillRect(-r.radius + 2, -3, (r.radius - 2) * 2, 6);
       }
 
-      ctx.beginPath(); ctx.arc(2, 0, 6.5, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(2, 0, 5.8, 0, Math.PI * 2);
       ctx.fillStyle = r.helmet; ctx.fill();
-      ctx.strokeStyle = r.rbHelmet ? '#e11d2a' : '#111'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.strokeStyle = r.rbHelmet ? '#e11d2a' : '#111'; ctx.lineWidth = 1.6; ctx.stroke();
+
+      if (r.dirt > 0) {
+        const mudSpots = [[-7,-6,3.2],[4,-7,2.8],[-2,6,3],[8,3.5,2.4],[-9,2,2.2],[1,-1,2.4]];
+        ctx.save();
+        ctx.globalAlpha = 0.18 + (r.dirt / 100) * 0.78;
+        ctx.fillStyle = '#59351d';
+        mudSpots.forEach(([mx,my,mr], i) => {
+          if (r.dirt >= (i + 1) * 14) {
+            ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        ctx.restore();
+      }
 
       if (r.id === playerId) {
-        ctx.beginPath(); ctx.arc(0, 0, r.radius + 5, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(0, 0, r.radius + 4, 0, Math.PI * 2);
         ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
       }
+      ctx.restore();
+    }
+
+    // Mecánico en boxes: señor belga gordito con gorrito negro
+    function drawFinishCharacter() {
+      ctx.save();
+      const m=pitPoint(.58,103),mechanic=project(m.x,m.y);ctx.translate(mechanic.x,mechanic.y);
+      ctx.fillStyle = 'rgba(0,0,0,.32)';
+      ctx.beginPath(); ctx.ellipse(0, 16, 15, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-6, 5); ctx.lineTo(-8, 15); ctx.moveTo(6, 5); ctx.lineTo(8, 15); ctx.stroke();
+
+      ctx.fillStyle = '#1f2937'; ctx.strokeStyle = '#090d14'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, -1, 14, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#111827'; ctx.fillRect(-9.5, -11, 6.5, 3.8);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-3, -11, 6, 3.8);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(3, -11, 6.5, 3.8);
+
+      ctx.fillStyle = '#f0c29e';
+      ctx.beginPath(); ctx.arc(0, -19, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e58c8a';
+      ctx.beginPath(); ctx.arc(-4.2, -17, 2, 0, Math.PI * 2); ctx.arc(4.2, -17, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.arc(-2.8, -20, 1.2, 0, Math.PI * 2); ctx.arc(2.8, -20, 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4b3621';
+      ctx.beginPath(); ctx.ellipse(0, -15.2, 4.2, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(0, -23, 9.3, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      drawRoundRect(-9.6, -25, 19.2, 4.6, 2.2);
+      ctx.fill();
+      ctx.strokeStyle = '#020617'; ctx.lineWidth = 1; ctx.stroke();
+
+      ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.moveTo(-11, -5); ctx.lineTo(-17, 1); ctx.moveTo(11, -5); ctx.lineTo(17, -10); ctx.stroke();
+      ctx.fillStyle = '#f0c29e';
+      ctx.beginPath(); ctx.arc(-17, 1, 2.6, 0, Math.PI * 2); ctx.arc(17, -10, 2.6, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.4;
+      drawRoundRect(-36, -53, 72, 18, 5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(5, -29); ctx.lineTo(8, -35); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#111827'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('¡CAMBIO!', 0, -41);
       ctx.restore();
     }
 
@@ -654,7 +1572,7 @@
         if (b.finishedAt !== null) return 1;
         return b.progress - a.progress;
       });
-     const boxW = 196, boxH = 108, x = W - boxW - 14, y = 14;
+      const boxW = 196, boxH = 108, x = VIEW_W - boxW - 14, y = 14;
       ctx.save();
       ctx.fillStyle = 'rgba(12, 17, 22, 0.84)';
       ctx.fillRect(x, y, boxW, boxH);
@@ -691,44 +1609,116 @@
       ctx.restore();
     }
 
+    function drawMiniMap(){
+      const x=14,y=14,w=136,h=170,pad=8,scale=Math.min((w-2*pad)/W,(h-26)/H);
+      const left=x+(w-W*scale)/2,top=y+20;
+      ctx.save();ctx.fillStyle='rgba(12,17,22,.86)';ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle='#394b5e';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
+      ctx.font='bold 10px monospace';ctx.fillStyle='#cbd5e1';ctx.fillText('CIRCUITO',x+pad,y+12);
+      ctx.fillStyle='rgba(255,209,102,.14)';
+      ctx.fillRect(left+cameraX*scale,top+cameraY*scale,VIEW_W*scale,VIEW_H*scale);
+      ctx.strokeStyle='#ffd166';ctx.strokeRect(left+cameraX*scale,top+cameraY*scale,VIEW_W*scale,VIEW_H*scale);
+      ctx.beginPath();
+      WAYPOINTS.forEach((p,i)=>{const a=left+p.x*scale,b=top+p.y*scale;i?ctx.lineTo(a,b):ctx.moveTo(a,b);});
+      ctx.closePath();ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#8c2240';ctx.lineWidth=3.0;ctx.stroke();
+      ctx.strokeStyle='#eee0cd';ctx.lineWidth=1;ctx.stroke();
+      const m=WAYPOINTS[0];ctx.fillStyle='#76f19b';ctx.fillRect(left+m.x*scale-2,top+m.y*scale-2,4,4);
+      for(const r of riders){
+        ctx.beginPath();ctx.arc(left+r.x*scale,top+r.y*scale,r.id===playerId?3.5:2.5,0,Math.PI*2);
+        ctx.fillStyle=r.ball;ctx.fill();ctx.strokeStyle=r.id===playerId?'#ffd166':'#0d1117';ctx.lineWidth=1;ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function jumpStatus(r){
+      if(r.fallTimer>0)return `¡CAÍDA! ${r.fallTimer.toFixed(1)} s`;
+      if(r.jumpTimer>0)return r.jumpStyle==='pie'?'¡SALTO DE VALLA!':'¡SALTO MONTADO!';
+      const along=timberAlong(r.x,r.y);
+      if(r.seg===BUMP_SEG&&along>=-150&&along<-90)return 'TABLONES CERCA';
+      if(r.seg===BUMP_SEG&&along>=-90&&along<-TIMBER_CONTACT&&!r.timberCleared)return '¡ESPACIO · SALTAR!';
+      return '';
+    }
+    function drawJumpCue(){
+      const r=riders[playerId],message=jumpStatus(r);
+      if(!message||message==='¡SALTO DE VALLA!'||message==='¡SALTO MONTADO!')return;
+      const p=project(r.x,r.y);
+      const x=clamp(p.x-cameraX,95,VIEW_W-95),y=clamp(p.y-cameraY-49,42,VIEW_H-30);
+      ctx.save();ctx.font='bold 14px monospace';ctx.textAlign='center';
+      const w=ctx.measureText(message).width+18;
+      ctx.fillStyle=r.fallTimer>0?'#7b2729':'#222c22';drawRoundRect(x-w/2,y-18,w,26,6);ctx.fill();
+      ctx.strokeStyle=r.fallTimer>0?'#fda4a4':'#ffd166';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#fff4c9';ctx.fillText(message,x,y);ctx.restore();
+    }
+
     function updateHud() {
       const p = riders[playerId];
       if (!p) return;
+      document.getElementById('hudSector').textContent=p.stairsTimer>0?(p.stairsStyle==='hombro'?'ESCALERAS · AL HOMBRO':'ESCALERAS · A PIE'):sectorName(p.seg);
+      document.getElementById('hudJump').textContent=jumpStatus(p);
+      const grade=Math.round(slopeAt(p.x,p.y,p.angle)*100);
+      document.getElementById('hudSlope').textContent=`Pendiente: ${grade>0?'+':''}${grade}%`;
       document.getElementById('hudLap').textContent = `VUELTA ${Math.min(p.lap, LAPS_TO_WIN)}/${LAPS_TO_WIN}`;
-      document.getElementById('hudTime').textContent = raceTime.toFixed(2) + 's';
-      const pos = [...riders].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === playerId) + 1;
+      document.getElementById('hudTime').textContent = (p.finishedAt ?? raceTime).toFixed(2) + 's';
+      const pos = [...riders].sort((a, b) => (a.finishedAt ?? Infinity) - (b.finishedAt ?? Infinity) || b.progress - a.progress).findIndex(r => r.id === playerId) + 1;
       document.getElementById('hudPos').textContent = `${pos}º`;
+      const dirtAll = document.getElementById('dirtAll');
+      dirtAll.innerHTML = riders.map(r => `<div class="dirt-card ${r.dirt >= 80 ? 'dirty-max' : ''}"><span>${r.name}</span><div class="dirt-meter"><div class="dirt-fill" style="width:${r.dirt}%"></div></div><span>${r.dirt}%</span></div>`).join('');
     }
+
+    const SPECTATORS=buildSpectators();
+    const SPONSOR_BARRIERS=buildSponsorBarriers();
+    const trackLayer=document.createElement('canvas');
+    trackLayer.width=W;trackLayer.height=H;
+    ctx=trackLayer.getContext('2d');
+    drawTrack();
+    ctx=screenCtx;
 
     let last = performance.now();
     function loop(now) {
       const dt = Math.min(0.033, (now - last) / 1000);
       last = now;
       updatePhysics(dt);
-      drawTrack();
+      const p=project(riders[playerId].x,riders[playerId].y);
+      const targetX=clamp(p.x-VIEW_W*.5,0,W-VIEW_W),targetY=clamp(p.y-VIEW_H*.5,0,H-VIEW_H);
+      cameraX+=(targetX-cameraX)*(1-Math.exp(-dt*5));
+      cameraY+=(targetY-cameraY)*(1-Math.exp(-dt*5));
+      ctx.drawImage(trackLayer,cameraX,cameraY,VIEW_W,VIEW_H,0,0,VIEW_W,VIEW_H);
+      ctx.save();ctx.translate(-cameraX,-cameraY);
+      drawCrowd();
+      drawSponsorBarriers();
+      drawFinishCharacter();
       riders.forEach(drawRider);
+      ctx.restore();
       drawLeaderboard();
+      drawMiniMap();
+      drawJumpCue();
       updateHud();
       requestAnimationFrame(loop);
     }
 
     window.addEventListener('keydown', e => {
-      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
-      if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
-      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+      if(e.code==='Space'||e.key===' '){
+        e.preventDefault();if(!e.repeat)requestJump();return;
+      }
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') keys.up = true;
+      if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') keys.down = true;
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') keys.right = true;
     });
     window.addEventListener('keyup', e => {
-      if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
-      if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
-      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') keys.up = false;
+      if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') keys.down = false;
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') keys.right = false;
     });
+
+    window.addEventListener('blur', () => Object.keys(keys).forEach(k => keys[k] = false));
 
     document.querySelectorAll('.t-btn').forEach(btn => {
       const k = btn.dataset.key;
-      const on = e => { e.preventDefault(); keys[k] = true; };
-      const off = e => { e.preventDefault(); keys[k] = false; };
+      const on = e => { e.preventDefault(); if(k==='jump')requestJump();else keys[k]=true; };
+      const off = e => { e.preventDefault(); if(k!=='jump')keys[k]=false; };
       btn.addEventListener('pointerdown', on);
       btn.addEventListener('pointerup', off);
       btn.addEventListener('pointercancel', off);
