@@ -106,13 +106,14 @@
       .dirt-toast { font-size:14px; padding:7px 10px; max-width:calc(100% - 16px); top:6px; }
       .overlay { padding:8px; gap:8px; }
       .overlay h2 { font-size:20px; }
-      /* Cruceta a la izquierda; salto independiente para el otro pulgar. */
+      /* Cruceta centrada, correr a pie a la izquierda y salto a la derecha. */
       .touch-controls {
-        display:flex; justify-content:space-between; align-items:center;
-        gap:18px; width:100%; flex:none; padding:2px 10px 4px;
+        display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+        justify-items:center; align-items:center;
+        gap:6px; width:100%; flex:none; padding:2px 3px 4px;
       }
       .direction-pad {
-        --key:clamp(43px,12.7vw,55px);
+        --key:clamp(39px,12.7vw,55px);
         display:grid; grid-template-columns:repeat(3,var(--key)); grid-template-rows:repeat(3,var(--key));
         flex:none; gap:0; touch-action:none; user-select:none;
       }
@@ -139,16 +140,19 @@
       .direction-pad .t-btn.pressed,.direction-pad .t-btn:active {
         background:#486176; border-color:#ffd166; color:#fff; box-shadow:inset 0 2px 5px #0007;
       }
-      .jump-pad { display:flex; justify-content:center; align-items:center; flex:none; padding:0 12px; }
-      .jump-pad .jump {
+      .jump-pad,.run-pad { display:flex; justify-content:center; align-items:center; width:100%; min-width:0; padding:0; }
+      .jump-pad .jump,.run-pad .run {
         display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
-        width:clamp(78px,24vw,104px); aspect-ratio:1; height:auto; border-radius:50%;
+        width:min(100%,clamp(62px,22vw,90px)); aspect-ratio:1; height:auto; border-radius:50%;
         border:3px solid #dbb160; background:radial-gradient(circle at 35% 25%,#a87a31,#62401b);
-        color:#fff8e4; font-weight:850; letter-spacing:.04em; font-size:12px;
+        color:#fff8e4; font-weight:850; letter-spacing:.035em; font-size:11px;
         box-shadow:inset 0 0 0 3px #ffffff18,0 3px 6px #0008; touch-action:none;
       }
-      .jump-pad .jump span { font-size:24px; line-height:1; }
-      .jump-pad .jump.pressed,.jump-pad .jump:active { transform:scale(.94); filter:brightness(1.25); }
+      .run-pad .run { border-color:#60b78b; background:radial-gradient(circle at 35% 25%,#407d5b,#23432f); color:#f0fff2; }
+      .run-pad .run.active { border-color:#ffd166; background:radial-gradient(circle at 35% 25%,#529b6b,#2a6040); box-shadow:0 0 0 2px #ffd16655,inset 0 0 0 3px #ffffff18; }
+      .action-symbol { font-size:22px; line-height:1; }
+      .run-pad .run .action-label,.jump-pad .jump .action-label { white-space:nowrap; line-height:1; }
+      .jump-pad .jump.pressed,.jump-pad .jump:active,.run-pad .run:active { transform:scale(.94); filter:brightness(1.25); }
       .t-btn:focus-visible { outline:2px solid #ffd166; outline-offset:2px; }
 
     }
@@ -160,16 +164,12 @@
       .dirt-card { padding:2px 3px; }
       .settings-hud { flex-wrap:wrap; align-content:center; justify-content:flex-end; }
       .rider-select { flex-basis:100%; }
-      /* En horizontal, los mandos van a los lados, sin robar altura a la cámara. */
-      .wrap { display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr); align-items:stretch; }
-      .topbar { grid-column:1/-1; grid-row:1; }
-      .stage { grid-column:2; grid-row:2; }
-      .touch-controls { display:contents; }
-      .direction-pad { grid-column:1; grid-row:2; align-self:center; --key:clamp(34px,10.5dvh,43px); }
+      /* Orden idéntico al girar el móvil: a pie · cruceta · saltar. */
+      .touch-controls { padding:0 8px 2px; gap:8px; }
+      .direction-pad { --key:clamp(30px,9.4dvh,40px); }
       .direction-pad .arrow { font-size:19px; }
       .direction-pad .direction-label { font-size:8px; }
-      .jump-pad { grid-column:3; grid-row:2; align-self:center; padding:0 4px; }
-      .jump-pad .jump { width:clamp(66px,22dvh,86px); font-size:11px; }
+      .run-pad .run,.jump-pad .jump { width:clamp(60px,20dvh,82px); font-size:10px; }
     }
   </style>
 </head>
@@ -199,7 +199,7 @@
         </div>
         <button class="btn" id="restartBtn">Reiniciar</button>
         <button class="btn mobile-only" id="zoomToggle" type="button" aria-label="Cambiar zoom de cámara" aria-pressed="false">− Zoom</button>
-        <span class="keyboard-hint" style="font-size:11px;color:#aab8c6">← → girar · ↑ extra · ↓ freno · ESPACIO saltar</span>
+        <span class="keyboard-hint" style="font-size:11px;color:#aab8c6">← → girar · ↑ extra · ↓ freno · C a pie · ESPACIO saltar</span>
       </div>
     </div>
 
@@ -214,6 +214,9 @@
     </div>
 
     <div class="touch-controls" aria-label="Controles táctiles">
+      <div class="run-pad">
+        <button type="button" class="t-btn run" id="touchRun" aria-label="Correr a pie: pulsa para desmontar o volver a montar" aria-pressed="false"><span class="action-symbol" id="runSymbol" aria-hidden="true">🏃</span><span class="action-label" id="runModeText">A PIE</span></button>
+      </div>
       <div class="direction-pad" id="directionPad" role="group" aria-label="Cruceta de dirección, extra y freno">
         <button type="button" class="t-btn go" data-key="up" aria-label="Extra"><span class="arrow" aria-hidden="true">▲</span><span class="direction-label">EXTRA</span></button>
         <button type="button" class="t-btn left" data-key="left" aria-label="Girar a la izquierda"><span class="arrow" aria-hidden="true">◀</span></button>
@@ -222,7 +225,7 @@
         <button type="button" class="t-btn brk" data-key="down" aria-label="Frenar"><span class="arrow" aria-hidden="true">▼</span><span class="direction-label">FRENO</span></button>
       </div>
       <div class="jump-pad">
-        <button type="button" class="t-btn jump" data-key="jump" id="touchJump" aria-label="Saltar"><span aria-hidden="true">↑</span>SALTAR</button>
+        <button type="button" class="t-btn jump" data-key="jump" id="touchJump" aria-label="Saltar"><span class="action-symbol" aria-hidden="true">↑</span><span class="action-label">SALTAR</span></button>
       </div>
     </div>
   </div>
@@ -491,11 +494,12 @@
         const start=routeAt(distance);
         return {id:idx,...cfg,x:start.x-Math.sin(start.angle)*lane,
           y:start.y+Math.cos(start.angle)*lane,distance,mudTimer:0,lane,speed:0,
-          inPit:false,pitChanged:false,vx:0,vy:0,angle:start.angle,radius:10,
+          inPit:false,pitChanged:false,vx:0,vy:0,angle:start.angle,radius:10,onFoot:false,
           lap:1,seg:start.seg,progress:0,finishedAt:null,stairsTimer:0,stairsStyle:null,
           stairsCooldown:false,dirt:0,puddleContact:false,pitCooldown:0,
           jumpTimer:0,jumpStyle:null,fallTimer:0,falls:0,timberCrossing:false,timberCleared:false};
       });
+      syncRunButton(riders[playerId]);
       updateBestHud();
     }
 
@@ -996,10 +1000,31 @@
     // Sorteo independiente en cada salto, también para los rivales.
     // Ambas técnicas comparten la misma duración y ventana de paso.
     function startJump(r){
-      r.jumpStyle=Math.random()<.5?'montado':'pie';
+      r.jumpStyle=r.onFoot?'pie':(Math.random()<.5?'montado':'pie');
       r.jumpTimer=JUMP_DURATION;
     }
     function requestJump(){if(!finished)jumpQueued=true;}
+
+    function syncRunButton(r){
+      const button=document.getElementById('touchRun'),label=document.getElementById('runModeText'),symbol=document.getElementById('runSymbol');
+      const running=!!r?.onFoot;
+      button.classList.toggle('active',running);
+      button.setAttribute('aria-pressed',String(running));
+      label.textContent=running?'MONTAR':'A PIE';
+      symbol.textContent=running?'🚲':'🏃';
+    }
+    function toggleFootMode(){
+      const r=riders[playerId];
+      if(!r||finished||r.fallTimer>0||r.jumpTimer>0)return;
+      r.onFoot=!r.onFoot;
+      // Una persona llevando la bici ocupa menos anchura de suelo.
+      r.radius=r.onFoot?6:10;
+      if(r.onFoot){
+        const speed=Math.hypot(r.vx,r.vy),limit=110;
+        if(speed>limit){r.vx*=limit/speed;r.vy*=limit/speed;r.speed=limit;}
+      }
+      syncRunButton(r);
+    }
 
     function fallAtTimber(r){
       r.fallTimer=FALL_DURATION;r.falls++;
@@ -1143,25 +1168,35 @@
         jumpQueued=false;
       }
       const steering=Number(keys.right)-Number(keys.left);
-      r.angle+=steering*(puddle?2.9:4.2)*dt;
-      let target=155;
-      if(SAND_SEGMENTS.has(current.seg))target*=0.78;
-      if(CLIMB_SEGMENTS.has(current.seg))target*=0.88;
-      if(puddle)target*=0.88;
-      if(COBBLE_SEGMENTS.has(current.seg))target*=0.81;
-      if(MUD_SEGMENTS.has(current.seg))target*=0.85;
-      target*=slopeSpeed(r.x,r.y,r.angle);
+      const running=r.onFoot;
+      r.angle+=steering*(running?6.4:(puddle?2.9:4.2))*dt;
+      let target=running?108:155;
+      if(running){
+        // A pie es más lento en recta, pero el giro es mucho más cerrado
+        // y la tracción en arena, barro y adoquines es más estable.
+        if(SAND_SEGMENTS.has(current.seg))target*=.96;
+        if(MUD_SEGMENTS.has(current.seg)||puddle)target*=.94;
+        if(COBBLE_SEGMENTS.has(current.seg))target*=.97;
+        target*=clamp(slopeSpeed(r.x,r.y,r.angle),.87,1.08);
+      }else{
+        if(SAND_SEGMENTS.has(current.seg))target*=0.78;
+        if(CLIMB_SEGMENTS.has(current.seg))target*=0.88;
+        if(puddle)target*=0.88;
+        if(COBBLE_SEGMENTS.has(current.seg))target*=0.81;
+        if(MUD_SEGMENTS.has(current.seg))target*=0.85;
+        target*=slopeSpeed(r.x,r.y,r.angle);
+      }
 
       if(r.inPit)target*=0.75;
-      if(keys.up)target*=1.32;
+      if(keys.up)target*=running?1.14:1.32;
       if(stairs)target=Math.min(target,78);
-      if(keys.down)target=18;
-      const responsiveness=1-Math.exp(-dt*9);
+      if(keys.down)target=running?12:18;
+      const responsiveness=1-Math.exp(-dt*(running?15:9));
       r.vx+=(Math.cos(r.angle)*target-r.vx)*responsiveness;
       r.vy+=(Math.sin(r.angle)*target-r.vy)*responsiveness;
       // La bici tiende a desplazarse cuesta abajo en los taludes: el
       // jugador conserva el control total del manillar para corregirlo.
-      if(OFFCAMBER_SEGMENTS.has(current.seg)){
+      if(!running&&OFFCAMBER_SEGMENTS.has(current.seg)){
         const gx=slopeAt(r.x,r.y,0),gy=slopeAt(r.x,r.y,Math.PI/2);
         r.vx-=gx*95*dt;r.vy-=gy*95*dt;
       }
@@ -1379,7 +1414,7 @@
     }
 
     function drawShoulderClimb(r){
-      const gait=r.distance*.105+r.id*.65,step=Math.sin(gait);
+      const gait=r.distance*(r.onFoot?.135:.105)+r.id*.65,step=Math.sin(gait);
       const bounce=Math.abs(step)*2.2;
       ctx.save();ctx.translate(0,-bounce);
       ctx.lineCap='round';ctx.lineJoin='round';
@@ -1474,6 +1509,9 @@
       if(r.jumpTimer>0&&r.jumpStyle==='pie'&&jumpPhase>.065&&jumpPhase<.94){
         drawDismountedJump(r,jumpPhase);
         ctx.restore();return;
+      }
+      if(r.onFoot){
+        ctx.save();ctx.scale(.72,.72);drawShoulderClimb(r);ctx.restore();ctx.restore();return;
       }
       if(r.stairsTimer>0&&r.stairsStyle==='hombro'){
         drawShoulderClimb(r);ctx.restore();return;
@@ -1708,7 +1746,7 @@
     function updateHud() {
       const p = riders[playerId];
       if (!p) return;
-      document.getElementById('hudSector').textContent=p.stairsTimer>0?(p.stairsStyle==='hombro'?'ESCALERAS · AL HOMBRO':'ESCALERAS · A PIE'):sectorName(p.seg);
+      document.getElementById('hudSector').textContent=p.onFoot?'A PIE · '+sectorName(p.seg):p.stairsTimer>0?(p.stairsStyle==='hombro'?'ESCALERAS · AL HOMBRO':'ESCALERAS · A PIE'):sectorName(p.seg);
       document.getElementById('hudJump').textContent=jumpStatus(p);
       const grade=Math.round(slopeAt(p.x,p.y,p.angle)*100);
       document.getElementById('hudSlope').textContent=`Pendiente: ${grade>0?'+':''}${grade}%`;
@@ -1754,6 +1792,7 @@
     }
 
     window.addEventListener('keydown', e => {
+      if(e.key.toLowerCase()==='c'){e.preventDefault();if(!e.repeat)toggleFootMode();return;}
       if(e.code==='Space'||e.key===' '){
         e.preventDefault();if(!e.repeat)requestJump();return;
       }
@@ -1773,6 +1812,7 @@
     const directionPad=document.getElementById('directionPad');
     const padButtons=Array.from(directionPad.querySelectorAll('[data-key]'));
     const touchJump=document.getElementById('touchJump');
+    document.getElementById('touchRun').addEventListener('click',toggleFootMode);
     const padPointers=new Map();
     const jumpPointers=new Set();
     function syncPad(){
