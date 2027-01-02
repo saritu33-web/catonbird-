@@ -1,93 +1,93 @@
 {
-  "updated_at": "viernes, 1 de enero de 2027",
+  "updated_at": "sábado, 2 de enero de 2027",
   "articles": [
     {
-      "id": "2df7445331",
-      "country_code": "NL",
-      "country": "Países Bajos",
-      "category": "CLÁSICAS",
-      "title": "Ciclismo en TV: Superprestige Diegem, X2O Trofee Baal",
-      "summary": "Los aficionados al ciclismo pueden disfrutar plenamente del ciclismo en directo durante la temporada. En la televisión, en internet, a través de retransmisiones en d...",
-      "full_text": "Los aficionados al ciclismo pueden disfrutar plenamente del ciclismo en directo durante la temporada. En la televisión, en internet, a través de retransmisiones en directo o de todo tipo de canales. En este resumen, podrás consultar a qué hora, en qué canal de televisión, en qué servicio de «streaming» o en qué sitio web debes sintonizar para ver las retransmisiones en directo de la carrera. ¿Quieres leer más?",
-      "source": "WielerFlits",
-      "url": "https://www.wielerflits.nl/nieuws/wielrennen-op-tv/"
-    },
-    {
-      "id": "d5c7d917c7",
-      "country_code": "NL",
-      "country": "Países Bajos",
-      "category": "CLÁSICAS",
-      "title": "Avance: Superprestige Gullegem 2027 - ¿Pondrá Puck Pieterse fin a su breve temporada de ciclocrós con estilo?",
-      "summary": "Un día después de la tradicional carrera de apertura de la temporada, el GP Sven Nys (Trofeo X2O) en Baal, y un día antes del clásico de la Copa del Mundo en Zonhove...",
-      "full_text": "Un día después de la tradicional carrera de apertura de la temporada, el GP Sven Nys (Trofeo X2O) en Baal, y un día antes del clásico de la Copa del Mundo en Zonhoven, la prueba del Superprestige en Gullegem ofrece a los que normalmente son «outsiders» la oportunidad de conseguir otra victoria. No busques a Mathieu van der Poel, Wout van Aert ni a Lucinda Brand: ¿quiénes seguirán a Niels V?",
-      "source": "WielerFlits",
-      "url": "https://www.wielerflits.nl/nieuws/voorbeschouwing-superprestige-gullegem-2027-sluit-puck-pieterse-haar-korte-crosswinter-in-stijl-af/"
-    },
-    {
-      "id": "950b5c95be",
+      "id": "bec943a783",
       "country_code": "NL",
       "country": "Países Bajos",
       "category": "MERCADO",
-      "title": "Guillermo Juan Martínez parece romper su contrato: «Es hora de despedirse de Picnic PostNL»",
-      "summary": "Guillermo Juan Martínez (22) ha anunciado su salida de Picnic PostNL en un llamativo mensaje en las redes sociales. El escalador colombiano sigue teniendo oficialmen...",
-      "full_text": "Guillermo Juan Martínez (22) ha anunciado su salida de Picnic PostNL en un llamativo mensaje en las redes sociales. El escalador colombiano sigue teniendo oficialmente contrato con el equipo neerlandés hasta finales de 2027, pero parece que rescindirá su contrato el 1 de enero de 2027. Eso es posible mientras haya incertidumbre.",
+      "title": "Estos ciclistas profesionales neerlandeses se quedarán sin contrato en 2027",
+      "summary": "En 2027 se incorporarán muchos ciclistas profesionales neerlandeses nuevos, pero también hay muchos ciclistas que aún no saben qué harán la próxima temporada o cuyos...",
+      "full_text": "En 2027 se incorporarán muchos ciclistas profesionales neerlandeses nuevos, pero también hay muchos ciclistas que aún no saben qué harán la próxima temporada o cuyos planes para 2027 aún no se han anunciado. En este resumen, Wielerflits enumera a los ciclistas neerlandeses que, según nuestras [",
       "source": "WielerFlits",
-      "url": "https://www.wielerflits.nl/nieuws/guillermo-juan-martinez-lijkt-contract-te-verbreken-tijd-om-afscheid-te-nemen-van-picnic-postnl/"
+      "url": "https://www.wielerflits.nl/nieuws/deze-nederlandse-profwielrenners-zitten-zonder-contract-in-2027/"
     },
     {
-      "id": "2c88809a4e",
+      "id": "825485771a",
+      "country_code": "NL",
+      "country": "Países Bajos",
+      "category": "MERCADO",
+      "title": "A partir del 1 de enero, los ciclistas de ciclocrós y de pista sumarán puntos UCI para su equipo de carretera",
+      "summary": "Un cambio significativo en el reglamento de la UCI. A partir del 1 de enero, existe una nueva norma que establece que, a partir de ahora, los equipos de carretera pu...",
+      "full_text": "Un cambio significativo en el reglamento de la UCI. A partir del 1 de enero, existe una nueva norma que establece que, a partir de ahora, los equipos de carretera pueden mejorar su posición en la clasificación de la UCI con los resultados de sus ciclistas en otras disciplinas ciclistas, como el ciclocrós, el gravel, el ciclismo de montaña y el ciclismo en pista. El resultado de Mathieu",
+      "source": "WielerFlits",
+      "url": "https://www.wielerflits.nl/nieuws/vanaf-1-januari-scoren-veldrijders-en-baanrenners-uci-punten-voor-hun-wegploeg/"
+    },
+    {
+      "id": "5a92db3ef9",
+      "country_code": "NL",
+      "country": "Países Bajos",
+      "category": "MERCADO",
+      "title": "«Guillermo Juan Martínez, que deja Picnic, vinculado a un nuevo equipo»",
+      "summary": "Guillermo Juan Martínez (22) anunció el viernes en las redes sociales que rescindía su contrato con Picnic PostNL. El escalador colombiano, que oficialmente aún tien...",
+      "full_text": "Guillermo Juan Martínez (22) anunció el viernes en las redes sociales que rescindía su contrato con Picnic PostNL. El escalador colombiano, que oficialmente aún tiene contrato con el equipo neerlandés hasta finales de 2027, parece que se marchará antes de tiempo. La cadena deportiva latinoamericana DSports afirma ahora que Martínez",
+      "source": "WielerFlits",
+      "url": "https://www.wielerflits.nl/nieuws/picnic-vertrekker-guillermo-juan-martinez-gelinkt-aan-nieuwe-ploeg/"
+    },
+    {
+      "id": "df0455d907",
       "country_code": "INT",
       "country": "Internacional",
       "category": "PELOTÓN",
-      "title": "Se presentan los nuevos maillots de Año Nuevo: Primož Roglič luce el maillot del NSN Cycling, Kasia Niewiadoma-Phinney el del Lidl-Trek, Pfeiffer Georgi el del UAE Team L'IMAD y el nuevo aspecto del Canyon-SRAM",
-      "summary": "«¿Por qué dejar de hacer algo que funciona? El diseño tuvo mucho éxito en el Tour de France Femmes avec Zwift, y creemos que aún no ha alcanzado todo su potencial».",
-      "full_text": "«¿Por qué dejar de hacer algo que funciona? El diseño tuvo mucho éxito en el Tour de France Femmes avec Zwift, y creemos que aún no ha alcanzado todo su potencial».",
+      "title": "¿Qué hacen realmente los patrocinadores del ciclismo? ¡Pon a prueba tus conocimientos!",
+      "summary": "Desde Protime hasta XEFI, estamos muy familiarizados con los nombres de estas empresas, pero ¿sabemos realmente a qué se dedican?",
+      "full_text": "Desde Protime hasta XEFI, estamos muy familiarizados con los nombres de estas empresas, pero ¿sabemos realmente a qué se dedican?",
       "source": "Cyclingnews",
-      "url": "https://www.cyclingnews.com/pro-cycling/teams-riders/new-years-day-kits-revealed-as-primoz-roglic-shows-off-nsn-cycling-jersey-kasia-niewiadoma-phinney-in-lidl-trek-pfeiffer-georgi-in-uae-team-limad-and-canyon-srams-fresh-look/"
+      "url": "https://www.cyclingnews.com/cycling-culture/what-do-cycling-sponsors-actually-do-test-your-knowledge/"
     },
     {
-      "id": "8b2586d94c",
+      "id": "c64045c325",
       "country_code": "INT",
       "country": "Internacional",
       "category": "PELOTÓN",
-      "title": "X2O Trofee Baal-GP Sven Nys: Otra actuación dominante le da la victoria a Mathieu van der Poel, mientras que Wout van Aert se esfuerza en unas condiciones de carrera difíciles el día de Año Nuevo.",
-      "summary": "Emiel Verstrynge segundo, Michael Vanthourenhout tercero",
-      "full_text": "Emiel Verstrynge segundo, Michael Vanthourenhout tercero",
+      "title": "Anteriores ganadoras del Omloop Het Nieuwsblad femenino",
+      "summary": "Campeones 2006-2026",
+      "full_text": "Campeones 2006-2026",
       "source": "Cyclingnews",
-      "url": "https://www.cyclingnews.com/races/x2o-trophy-baal-gp-sven-nys-2027/elite-men/results/"
+      "url": "https://www.cyclingnews.com/races/omloop-nieuwsblad-women-2027/race-history/"
     },
     {
-      "id": "ee7721f267",
+      "id": "14af4a73ec",
       "country_code": "INT",
       "country": "Internacional",
       "category": "PELOTÓN",
-      "title": "X2O Trofee Baal-GP Sven Nys: Lucinda Brand triunfa con su victoria número 100 en ciclocrós el día de Año Nuevo",
-      "summary": "La campeona del mundo logra una victoria en solitario por delante de sus compatriotas Ceylin Del Carmen Alvarado y Fem van Empel.",
-      "full_text": "La campeona del mundo logra una victoria en solitario por delante de sus compatriotas Ceylin Del Carmen Alvarado y Fem van Empel.",
+      "title": "La paralímpica Dame Sarah Storey recibe la máxima distinción británica en la lista de honores de Año Nuevo",
+      "summary": "Storey recibe la Dama Gran Cruz por sus servicios al transporte activo",
+      "full_text": "Storey recibe la Dama Gran Cruz por sus servicios al transporte activo",
       "source": "Cyclingnews",
-      "url": "https://www.cyclingnews.com/races/x2o-trophy-baal-gp-sven-nys-2027/elite-women/results/"
+      "url": "https://www.cyclingnews.com/pro-cycling/womens-cycling/paralympian-dame-sarah-storey-awarded-highest-british-honour-in-new-years-honours/"
     },
     {
-      "id": "a49b91ec22",
+      "id": "e310de06e6",
       "country_code": "ES",
       "country": "España",
       "category": "ACTUALIDAD",
-      "title": "Grandes 2027 pista: internacional y España",
-      "summary": "Las pruebas más importantes de 2027 sobre el velódromo. La entrada Grandes 2027 pista: internacional y España aparece primero en Ciclo21.",
-      "full_text": "Las pruebas más importantes de 2027 sobre el velódromo. La entrada Grandes 2027 pista: internacional y España aparece primero en Ciclo21.",
+      "title": "Las nuevas caras ciclistas de 2027",
+      "summary": "Las imágenes de los profesionales con sus nuevas equipaciones 2027 La entrada Las nuevas caras ciclistas de 2027 aparece primero en Ciclo21.",
+      "full_text": "Las imágenes de los profesionales con sus nuevas equipaciones 2027 La entrada Las nuevas caras ciclistas de 2027 aparece primero en Ciclo21.",
       "source": "Ciclo21",
-      "url": "https://www.ciclo21.com/grandes-2027-pista-internacional-y-espana/"
+      "url": "https://www.ciclo21.com/las-nuevas-caras-ciclistas-de-2027-enero/"
     },
     {
-      "id": "6b23cc1adc",
+      "id": "e73083a810",
       "country_code": "ES",
       "country": "España",
       "category": "ACTUALIDAD",
-      "title": "Ciclobreves internacionales enero 2027",
-      "summary": "Las otras noticias del ciclismo mundial en formato más reducido La entrada Ciclobreves internacionales enero 2027 aparece primero en Ciclo21.",
-      "full_text": "Las otras noticias del ciclismo mundial en formato más reducido La entrada Ciclobreves internacionales enero 2027 aparece primero en Ciclo21.",
+      "title": "El pelotón español 27-30 y la lista de parados",
+      "summary": "Todos los profesionales con contrato desde 2027 hasta 2030 La entrada El pelotón español 27-30 y la lista de parados aparece primero en Ciclo21.",
+      "full_text": "Todos los profesionales con contrato desde 2027 hasta 2030 La entrada El pelotón español 27-30 y la lista de parados aparece primero en Ciclo21.",
       "source": "Ciclo21",
-      "url": "https://www.ciclo21.com/ciclobreves-internacionales-enero-2027/"
+      "url": "https://www.ciclo21.com/peloton-espanol-2026-2030-enero-1/"
     }
   ]
 }
